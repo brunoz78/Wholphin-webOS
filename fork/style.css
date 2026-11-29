@@ -443,3 +443,27 @@ nav button svg.fork-filled { fill: currentColor; stroke: none; width: 32px; heig
 .series-detail > .overview,
 .movie-detail .overview { font-size: 23px; line-height: 1.4; -webkit-line-clamp: 3; }
 .episode-browser-overview { min-height: 97px; }
+
+/* Format at the start of a video (fork/playback/startinfo.js): top right, below the clock. */
+#fork-start-info {
+  position: absolute;
+  top: 110px;
+  right: 64px;
+  z-index: 30;
+  max-width: 900px;
+  padding: 18px 26px;
+  border-radius: 14px;
+  background: rgba(16, 12, 24, 0.78);
+  color: #fff;
+  font-size: 26px;
+  line-height: 1.45;
+  text-align: right;
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 0.4s, transform 0.4s;
+  pointer-events: none;
+}
+#fork-start-info.fork-start-info-on { opacity: 1; transform: none; }
+#fork-start-info p { margin: 0; }
+#fork-start-info p:first-child { font-size: 30px; font-weight: 600; }
+#fork-start-info .fork-start-info-warn { color: #ffc940; }

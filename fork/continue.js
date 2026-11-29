@@ -45,6 +45,11 @@
   function keyOf(item) {
     return item.SeriesId || item.Id;
   }
+  // Same series, or the same movie in another version (4K and HD are separate items).
+  function same(a, b) {
+    if (keyOf(a) === keyOf(b)) return true;
+    return !a.SeriesId && !b.SeriesId && a.Name === b.Name && a.ProductionYear === b.ProductionYear;
+  }
   function lastPlayed(item) {
     var d = item.UserData && item.UserData.LastPlayedDate;
     return d ? Date.parse(d) : 0;
@@ -84,10 +89,43 @@
     // The combined row can hold a started and the next episode of the same series.
     if (row)
       Array.prototype.forEach.call(row.querySelectorAll(".card"), function (card) {
-        if (card.item && keyOf(card.item) === key && ids.indexOf(card.item.Id) < 0) ids.push(card.item.Id);
+        if (card.item && same(card.item, item) && ids.indexOf(card.item.Id) < 0) ids.push(card.item.Id);
       });
     list[key] = { ids: ids, at: Date.now(), name: item.SeriesName || item.Name };
     saveHidden(list);
+    // The list above is kept on this TV only. A started video also gets its position reset on
+    // the server, so it leaves "Continue watching" on every TV (as Jellyfin's web app does).
+    var s = session();
+    if (!s || !s.token) return;
+    var started = [item];
+    if (row)
+      Array.prototype.forEach.call(row.querySelectorAll(".card"), function (card) {
+        if (card.item && same(card.item, item) && card.item !== item) started.push(card.item);
+      });
+    started.forEach(function (it) {
+      if (!(it.UserData && it.UserData.PlaybackPositionTicks > 0)) return;
+      fetch(s.server + "/UserItems/" + encodeURIComponent(it.Id) + "/UserData?userId=" + encodeURIComponent(s.user), {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization:
+            'MediaBrowser Client="Wholphin", Device="TV", DeviceId="' +
+            (localStorage.getItem("wholphin-device") || "") +
+            '", Version="fork", Token="' +
+            s.token +
+            '"',
+        },
+        body: JSON.stringify({ PlaybackPositionTicks: 0 }),
+        credentials: "omit",
+      }).catch(function () {});
+    });
+  }
+  function session() {
+    try {
+      return JSON.parse(localStorage.getItem("wholphin-session"));
+    } catch (_) {
+      return null;
+    }
   }
   window.WholphinContinue = { cutoff: cutoff, filter: filter };
 
@@ -110,7 +148,7 @@
             remove(item, row);
             var next = card.nextElementSibling || card.previousElementSibling;
             Array.prototype.forEach.call(row.querySelectorAll(".card"), function (c) {
-              if (c.item && keyOf(c.item) === keyOf(item)) c.remove();
+              if (c.item && same(c.item, item)) c.remove();
             });
             if (next && next.isConnected) next.focus();
           },
