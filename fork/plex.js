@@ -151,7 +151,10 @@
         guidsOf(item).forEach(function (g) {
           if (g.indexOf("tmdb://") === 0) tmdb = g.slice(7);
         });
-        return { ratingKey: item.ratingKey, title: item.title, year: item.year, type: item.type === "show" ? "tv" : "movie", tmdb: tmdb };
+        return {
+          ratingKey: item.ratingKey, title: item.title, year: item.year, type: item.type === "show" ? "tv" : "movie", tmdb: tmdb,
+          date: item.originallyAvailableAt || "", thumb: item.thumb || "", art: item.art || "", summary: item.summary || "",
+        };
       });
     });
   }
@@ -295,6 +298,7 @@
     setWatchlist: setWatchlist,
     setWatched: setWatched,
     watchlist: watchlist,
+    metadata: metadata,
   };
 
   // ---- buttons on the TMDB information page --------------------------------------------------
