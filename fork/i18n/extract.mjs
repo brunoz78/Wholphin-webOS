@@ -8,7 +8,8 @@ import { parse } from "@babel/parser";
 
 const here = path.dirname(fileURLToPath(import.meta.url)),
   root = path.resolve(here, "../.."),
-  sources = ["webos/app/app.js", "webos/app/core.js"],
+  // The Fire TV platform shows texts of its own (playback reasons, Seerr, tracks).
+  sources = ["webos/app/app.js", "webos/app/core.js", "platforms/firetv/platform.js", "platforms/firetv/playback.js"],
   ignore = new Set(JSON.parse(fs.readFileSync(path.join(here, "ignore.json"), "utf8")));
 
 // Text that a person reads: at least one letter, and either a space or a capital start.

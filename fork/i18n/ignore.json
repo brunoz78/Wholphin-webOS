@@ -1,4 +1,6 @@
 [
+ "(device capabilities)", "{0} (device capabilities)", "device decoder and audio-route negotiation", "playback failed.",
+ "DOVIWithHDR10Plus", "HDR10Plus", "HDR", "Embed", "Fire TV", "Media3", "Fire TV Media3", "{0} Media3", "Profile0|Profile 0", "Profile0|Profile 0|Profile2|Profile 2",
  "160px 240px", "400px 240px", "500px 0px",
  "AAC", "ASS", "AV1", "DTS", "FLAC", "HEVC", "HLG", "HDR10+", "MP3", "MPEG-2", "MPEG-4", "Opus", "PGS", "SDR", "SRT", "SSA", "TTML", "VP9", "VTT", "Vorbis", "Mbps", "{0} Mbps", "{0} ch",
  "DOVI", "DOVIWithHDR10", "DOVI|DOVIWithHDR10", "SDR|HDR10", "SDR|HDR10{0}", "Dolby Vision", "Dolby Digital", "Dolby Digital Plus", "Samsung AVPlay",
