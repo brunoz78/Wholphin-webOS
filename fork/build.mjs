@@ -780,6 +780,14 @@ for (const [from, why] of [
 ])
   await patch("app.js", from, from.replace('"button:not(:disabled)"', '"button:not(:disabled):not([hidden])"'), `Player options skip hidden buttons (${why})`);
 
+// Voice search: "Spiele …" (or "Spiel …", "Abspielen …") plays the title, as "Play …" does.
+await patch(
+  "app.js",
+  "            var command = /^play\\s+(.+)$/i.exec(spoken);",
+  "            var command = /^(?:play|spiele?|abspielen)\\s+(.+)$/i.exec(spoken);",
+  "Voice search: German play command",
+);
+
 // Rewind on resume (fork/extras.js): resuming starts a few seconds before the saved position.
 await patch(
   "app.js",

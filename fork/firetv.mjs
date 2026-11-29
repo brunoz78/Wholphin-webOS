@@ -196,6 +196,10 @@ await fs.copyFile(path.join(fork, "assets/firetv/wholphin_banner.png"), path.joi
 await fs.copyFile(path.join(fork, "assets/firetv/wholphin_icon.png"), path.join(art, "ember_app_icon.png"));
 // The app looks for updates in this fork's releases, named wholphin-firetv-<release>.apk.
 const java = "app/src/main/java/tv/ember/jellyfin/";
+// Prompt of the voice search, shown by Android itself (the UI translation cannot reach it).
+await edit(java + "MainActivity.java", [
+  ['"Say a title, or say Play followed by a title"', '"Sag einen Titel oder «Spiele» und einen Titel"'],
+]);
 await edit(java + "AppUpdater.java", [["repos/JoeKer1/Wholphin-webOS/releases", `repos/${REPO}/releases`]]);
 await edit(java + "UpdateRelease.java", [
   ['"https://github.com/JoeKer1/Wholphin-webOS"', `"https://github.com/${REPO}"`],
