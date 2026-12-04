@@ -102,22 +102,48 @@
       Array.prototype.forEach.call(row.querySelectorAll(".card"), function (card) {
         if (card.item && same(card.item, item) && card.item !== item) started.push(card.item);
       });
+    var auth =
+      'MediaBrowser Client="Wholphin", Device="TV", DeviceId="' +
+      (localStorage.getItem("wholphin-device") || "") +
+      '", Version="fork", Token="' +
+      s.token +
+      '"';
     started.forEach(function (it) {
       if (!(it.UserData && it.UserData.PlaybackPositionTicks > 0)) return;
       fetch(s.server + "/UserItems/" + encodeURIComponent(it.Id) + "/UserData?userId=" + encodeURIComponent(s.user), {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization:
-            'MediaBrowser Client="Wholphin", Device="TV", DeviceId="' +
-            (localStorage.getItem("wholphin-device") || "") +
-            '", Version="fork", Token="' +
-            s.token +
-            '"',
-        },
+        headers: { "Content-Type": "application/json", Authorization: auth },
         body: JSON.stringify({ PlaybackPositionTicks: 0 }),
         credentials: "omit",
       }).catch(function () {});
+      // A Plex-Jellyfin sync would bring the position back from Plex: clear it there as well.
+      plexTitle(s, auth, it)
+        .then(function (title) {
+          return title && window.WholphinPlex && window.WholphinPlex.clearProgress(title);
+        })
+        .catch(function () {});
+    });
+  }
+  // TMDB number (and for an episode season and episode) of a Jellyfin item, for Plex.
+  function plexTitle(s, auth, item) {
+    if (!window.WholphinPlex || !window.WholphinPlex.signedIn()) return Promise.resolve(null);
+    function get(id) {
+      return fetch(s.server + "/Items/" + encodeURIComponent(id) + "?userId=" + encodeURIComponent(s.user), {
+        headers: { Authorization: auth },
+        credentials: "omit",
+      }).then(function (r) {
+        if (!r.ok) throw new Error("Jellyfin " + r.status);
+        return r.json();
+      });
+    }
+    if (item.Type === "Episode" && item.SeriesId)
+      return get(item.SeriesId).then(function (series) {
+        var tmdb = series.ProviderIds && series.ProviderIds.Tmdb;
+        return tmdb ? { type: "tv", tmdb: tmdb, season: item.ParentIndexNumber, episode: item.IndexNumber } : null;
+      });
+    return get(item.Id).then(function (full) {
+      var tmdb = full.ProviderIds && full.ProviderIds.Tmdb;
+      return tmdb && full.Type === "Movie" ? { type: "movie", tmdb: tmdb } : null;
     });
   }
   function session() {
