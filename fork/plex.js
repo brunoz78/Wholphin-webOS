@@ -289,7 +289,118 @@
       });
   }
 
+  // ---- progress on the own Plex servers ------------------------------------------------------
+  // A Plex-Jellyfin sync copies the position of a started title back to Jellyfin. Removing a title
+  // from "Continue watching" therefore also clears it on the Plex servers of the account.
+  var serverList = null;
+  function servers() {
+    if (serverList) return serverList;
+    serverList = request("GET", "https://clients.plex.tv/api/v2/resources?includeHttps=1&includeRelay=0")
+      .then(function (list) {
+        return (list || [])
+          .filter(function (r) {
+            return (r.provides || "").indexOf("server") >= 0 && r.owned && r.accessToken;
+          })
+          .map(function (r) {
+            // Local addresses first; plain http before https (the TV has no plex.direct names).
+            var conns = (r.connections || []).filter(function (c) {
+              return !c.relay;
+            });
+            conns.sort(function (a, b) {
+              return (b.local ? 1 : 0) - (a.local ? 1 : 0);
+            });
+            var uris = [];
+            conns.forEach(function (c) {
+              if (c.local && c.address && c.port) uris.push("http://" + c.address + ":" + c.port);
+              if (c.uri) uris.push(c.uri);
+            });
+            return { token: r.accessToken, uris: uris };
+          });
+      })
+      .catch(function (e) {
+        serverList = null;
+        throw e;
+      });
+    return serverList;
+  }
+  function pms(server, method, path) {
+    var h = headers();
+    h["X-Plex-Token"] = server.token;
+    function attempt(i) {
+      if (i >= server.uris.length) return Promise.reject(new Error("Plex server not reachable"));
+      var base = server.uris[i];
+      return fetch(base + path, { method: method, headers: h, credentials: "omit" }).then(
+        function (r) {
+          if (!r.ok) throw new Error("Plex server " + r.status);
+          server.uris = [base].concat(server.uris.filter(function (u) {
+            return u !== base;
+          }));
+          return r.status === 204 ? {} : r.text().then(function (text) {
+            return text ? JSON.parse(text) : {};
+          });
+        },
+        function () {
+          return attempt(i + 1);
+        },
+      );
+    }
+    return attempt(0);
+  }
+  // title: { type: "movie" | "tv", tmdb, season, episode } (season and episode for an episode).
+  function clearProgress(title) {
+    if (!signedIn() || !title || !title.tmdb) return Promise.resolve(0);
+    var tv = title.type === "tv";
+    return Promise.all([match({ media_type: tv ? "tv" : "movie", id: title.tmdb }), servers()]).then(function (res) {
+      var guid = "plex://" + (tv ? "show" : "movie") + "/" + res[0];
+      return Promise.all(
+        res[1].map(function (server) {
+          return pms(server, "GET", "/library/all?guid=" + encodeURIComponent(guid))
+            .then(function (data) {
+              var found = (data.MediaContainer || {}).Metadata || [];
+              if (!tv) return found;
+              return Promise.all(
+                found.map(function (show) {
+                  return pms(server, "GET", "/library/metadata/" + encodeURIComponent(show.ratingKey) + "/allLeaves").then(function (d) {
+                    return ((d.MediaContainer || {}).Metadata || [])
+                      .filter(function (e) {
+                        return Number(e.parentIndex) === Number(title.season) && Number(e.index) === Number(title.episode);
+                      });
+                  });
+                }),
+              ).then(function (lists) {
+                return [].concat.apply([], lists);
+              });
+            })
+            .then(function (items) {
+              // Plex keeps the position until the title is marked: unwatched titles are marked
+              // unwatched again, watched ones (watched once more) stay watched.
+              items = items.filter(function (m) {
+                return m.viewOffset > 0;
+              });
+              return Promise.all(
+                items.map(function (m) {
+                  return pms(server, "PUT", "/:/" + (m.viewCount > 0 ? "scrobble" : "unscrobble") +
+                    "?identifier=com.plexapp.plugins.library&key=" + encodeURIComponent(m.ratingKey));
+                }),
+              ).then(function () {
+                return items.length;
+              });
+            })
+            .catch(function () {
+              return 0;
+            });
+        }),
+      ).then(function (counts) {
+        return counts.reduce(function (a, b) {
+          return a + b;
+        }, 0);
+      });
+    });
+  }
+
   window.WholphinPlex = {
+    clearProgress: clearProgress,
+    servers: servers,
     trailers: trailers,
     signedIn: signedIn,
     signIn: signIn,
