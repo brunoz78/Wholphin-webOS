@@ -22,7 +22,11 @@
   var box = null,
     timer = null,
     item = null,
-    itemId = null;
+    itemId = null,
+    // Switched on, the overlay shows for 15 s at the start of each video, then hides itself.
+    SHOW_MS = 15000,
+    shownUntil = 0,
+    lastSource = null;
 
   function session() {
     try {
@@ -174,7 +178,17 @@
   }
 
   function refresh() {
-    if (!enabled || !playing()) return hide();
+    if (!enabled || !playing()) {
+      lastSource = null;
+      return hide();
+    }
+    var video = document.getElementById("video"),
+      source = (video && video.currentSrc) || "";
+    if (source !== lastSource) {
+      lastSource = source;
+      shownUntil = Date.now() + SHOW_MS;
+    }
+    if (Date.now() > shownUntil) return hide();
     var s = session();
     if (!s || !s.token) return;
     if (!box) {
@@ -206,7 +220,13 @@
     return t("Live info", "Kurzinfo") + ": " + (enabled ? t("On", "Ein") : t("Off", "Aus"));
   }
   function toggle() {
+    // Hidden after its 15 s but still on: the key shows it again instead of switching it off.
+    if (enabled && Date.now() > shownUntil && playing()) {
+      shownUntil = Date.now() + SHOW_MS;
+      return refresh();
+    }
     enabled = !enabled;
+    if (enabled) shownUntil = Date.now() + SHOW_MS;
     try {
       localStorage.setItem(KEY, enabled ? "1" : "0");
     } catch (_) {}
