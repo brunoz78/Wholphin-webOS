@@ -89,6 +89,14 @@ async function patch(file, from, to, why) {
   if (!code.includes(from)) throw new Error(`Patch "${why}" no longer fits ${file}`);
   await fs.writeFile(p, code.replace(from, to));
 }
+// A request cancelled on purpose (next episode, leaving a page) is no error: its text stayed in the
+// status line at the top until the next message ("signal is aborted without reason" on Fire TV).
+await patch(
+  "app.js",
+  '        message(error.message || "Something went wrong.");',
+  '        if (error && error.name === "AbortError") return;\n        message(error.message || "Something went wrong.");',
+  "cancelled requests are no error",
+);
 // Subtitle defaults of the fork: off unless chosen (the original remembers the last choice and
 // picks English subtitles for every non-English audio track, i.e. also for German audio).
 // "Preferred language" is German when switched on in Settings.
