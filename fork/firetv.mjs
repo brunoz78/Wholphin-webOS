@@ -95,6 +95,25 @@ for (const f of platformFiles) await fs.copyFile(path.join(root, "platforms/fire
       'AudioCodec: audio.filter(function (a) { return ["aac", "ac3", "eac3"].indexOf(a) >= 0; }).join(",") || "aac",',
       'AudioCodec: ["eac3", "ac3", "aac"].filter(function (a) { return audio.indexOf(a) >= 0; }).join(",") || "aac",',
     ],
+    // Dolby Vision profile 10 on AV1 has an HDR10-compatible base layer like profile 8 on HEVC:
+    // a display with HDR10 plays that base layer instead of having the server convert it.
+    [
+      '    if (!video || String(video.Codec).toLowerCase() !== "hevc" ||',
+      '    var codec = String(video && video.Codec).toLowerCase();\n' +
+        '    if (!video || (codec !== "hevc" && codec !== "av1") ||',
+    ],
+    [
+      '        !(caps.videos || []).some(function (v) { return v.codec === "hevc" && v.bitDepth >= 10; })) return false;',
+      '        !(caps.videos || []).some(function (v) { return v.codec === codec && v.bitDepth >= 10; })) return false;',
+    ],
+    [
+      "      Number(video.DvProfile) === 8 && Number(video.DvBlSignalCompatibilityId) === 1;",
+      "      Number(video.DvProfile) === (codec === \"av1\" ? 10 : 8) && Number(video.DvBlSignalCompatibilityId) === 1;",
+    ],
+    [
+      '      if (v.codec === "hevc" && v.bitDepth >= 10 && hdr10Fallback(metadata, caps) && ranges.indexOf(metadata.VideoRangeType) < 0)',
+      '      if (v.bitDepth >= 10 && hdr10Fallback(metadata, caps) && v.codec === String(metadata.Codec).toLowerCase() && ranges.indexOf(metadata.VideoRangeType) < 0)',
+    ],
   ];
   for (const [from, to] of steps) {
     if (!code.includes(from)) throw new Error(`playback.js changed: ${from} not found`);
@@ -199,6 +218,20 @@ const java = "app/src/main/java/tv/ember/jellyfin/";
 // Prompt of the voice search, shown by Android itself (the UI translation cannot reach it).
 await edit(java + "MainActivity.java", [
   ['"Say a title, or say Play followed by a title"', '"Sag einen Titel oder «Spiele» und einen Titel"'],
+]);
+// AV1 10-bit: the original only looked for it from Android 10 on, the Fire TV 4K Max runs
+// Android 9 with a 10-bit AV1 decoder. The profile numbers are the same on Android 9.
+await edit(java + "PlaybackCapabilities.java", [
+  [
+    'if (Build.VERSION.SDK_INT >= 29 && format[0].equals("av1") && p.profile == MediaCodecInfo.CodecProfileLevel.AV1ProfileMain10) bits = 10;',
+    'if (format[0].equals("av1") && (p.profile == 0x2 || p.profile == 0x1000 || p.profile == 0x2000)) bits = 10;',
+  ],
+  [
+    "                                if ((format[0].equals(\"h264\") || format[0].equals(\"hevc\")) && level == 0) continue;",
+    "                                // A hardware AV1 decoder that lists no profiles handles Main 10 (all Fire TVs with AV1).\n" +
+      "                                if (format[0].equals(\"av1\") && caps.profileLevels.length == 0) bits = 10;\n" +
+      "                                if ((format[0].equals(\"h264\") || format[0].equals(\"hevc\")) && level == 0) continue;",
+  ],
 ]);
 await edit(java + "AppUpdater.java", [["repos/JoeKer1/Wholphin-webOS/releases", `repos/${REPO}/releases`]]);
 await edit(java + "UpdateRelease.java", [
