@@ -1,0 +1,123 @@
+/* Fork addition: scrolling as in Plex.
+   - Home: the chosen card always stays at the left of its row and the row glides there; moving
+     down glides the chosen row to the top and fades out the rows above it. A row of a library
+     ends with «Show all», which opens that library.
+   - Library: the chosen row stays at the height of the first row, only the posters move.
+   The app's focusContent() asks WholphinScroll.handles(node) and then lets run(node) scroll
+   (build patch in fork/build.mjs). Written for Chromium 79 (webOS 6). */
+(function () {
+  "use strict";
+  var DURATION = 220,
+    SIDE = 16; // left padding of a row (.rail)
+
+  var de = !window.wholphinI18n || window.wholphinI18n.lang !== "en";
+  function t(en, german) {
+    return de ? german : en;
+  }
+
+  // ---- gliding scroll -------------------------------------------------------------------------
+  var running = typeof WeakMap === "function" ? new WeakMap() : null;
+  function ease(x) {
+    return 1 - Math.pow(1 - x, 3);
+  }
+  function glide(box, prop, target) {
+    var max = prop === "scrollLeft" ? box.scrollWidth - box.clientWidth : box.scrollHeight - box.clientHeight;
+    target = Math.max(0, Math.min(Math.round(target), Math.max(0, max)));
+    var from = box[prop],
+      key = prop === "scrollLeft" ? "x" : "y",
+      state = running && running.get(box);
+    if (!state) {
+      state = {};
+      if (running) running.set(box, state);
+    }
+    if (state[key]) cancelAnimationFrame(state[key]);
+    if (Math.abs(target - from) < 1) return;
+    var start = null;
+    function step(now) {
+      if (start === null) start = now;
+      var p = Math.min(1, (now - start) / DURATION);
+      box[prop] = from + (target - from) * ease(p);
+      state[key] = p < 1 ? requestAnimationFrame(step) : 0;
+    }
+    state[key] = requestAnimationFrame(step);
+  }
+
+  // ---- which focus moves are handled ------------------------------------------------------------
+  function homeRail(node) {
+    var rows = document.getElementById("home-rows");
+    return rows && rows.contains(node) && node.closest(".rail") ? rows : null;
+  }
+  function libraryGrid(node) {
+    var main = document.getElementById("main");
+    return main && main.classList.contains("library-page") && node.classList && node.classList.contains("card") && node.closest(".grid")
+      ? main
+      : null;
+  }
+  function handles(node) {
+    return !!(node && (homeRail(node) || libraryGrid(node)));
+  }
+
+  function run(node) {
+    if (!handles(node)) return false;
+    var rows = homeRail(node);
+    if (rows) {
+      var rail = node.closest(".rail"),
+        section = node.closest("section"),
+        railBox = rail.getBoundingClientRect(),
+        rect = node.getBoundingClientRect();
+      glide(rail, "scrollLeft", rail.scrollLeft + rect.left - railBox.left - SIDE);
+      if (section) {
+        glide(rows, "scrollTop", rows.scrollTop + section.getBoundingClientRect().top - rows.getBoundingClientRect().top - 8);
+        var above = true;
+        Array.prototype.forEach.call(rows.children, function (s) {
+          if (s === section) above = false;
+          if (s.classList) s.classList.toggle("fork-above", above);
+        });
+      }
+      return true;
+    }
+    var main = libraryGrid(node),
+      grid = node.closest(".grid"),
+      // The library is a virtual list: an empty spacer before the grid stands for the rows above,
+      // so the list starts at the top of the grid's parent.
+      holder = grid.parentNode,
+      mainTop = main.getBoundingClientRect().top,
+      start = holder.getBoundingClientRect().top - mainTop + main.scrollTop + (parseFloat(getComputedStyle(grid).paddingTop) || 0),
+      top = node.getBoundingClientRect().top - mainTop + main.scrollTop;
+    // The chosen row takes the place of the first row: scrolled by its distance from it.
+    glide(main, "scrollTop", top - start);
+    return true;
+  }
+  window.WholphinScroll = { handles: handles, run: run };
+
+  // ---- «Show all» at the end of a library row --------------------------------------------------
+  function seeAll(rail) {
+    var section = rail.closest("section"),
+      key = section && section.dataset.row,
+      match = key && /^(?:latest|released):(.+)$/.exec(key);
+    if (!match || rail.querySelector(".fork-see-all") || !rail.querySelector(".card")) return;
+    var id = match[1],
+      card = document.createElement("button");
+    card.type = "button";
+    card.className = "card fork-see-all";
+    card.setAttribute("data-no-i18n", "");
+    var art = document.createElement("div");
+    art.className = "art";
+    var label = document.createElement("span");
+    label.textContent = t("Show all", "Alle anzeigen");
+    art.appendChild(label);
+    card.appendChild(art);
+    card.setAttribute("aria-label", label.textContent);
+    card.onclick = function () {
+      var nav = document.querySelector('nav [data-nav="' + id + '"]') || document.querySelector('[data-nav="' + id + '"]');
+      if (nav) nav.click();
+    };
+    rail.appendChild(card);
+  }
+  function scan() {
+    var rows = document.getElementById("home-rows");
+    if (!rows) return;
+    Array.prototype.forEach.call(rows.querySelectorAll(".rail"), seeAll);
+  }
+  new MutationObserver(scan).observe(document.getElementById("main") || document.body, { childList: true, subtree: true });
+})();

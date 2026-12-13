@@ -467,3 +467,29 @@ nav button svg.fork-filled { fill: currentColor; stroke: none; width: 32px; heig
 #fork-start-info p { margin: 0; }
 #fork-start-info p:first-child { font-size: 30px; font-weight: 600; }
 #fork-start-info .fork-start-info-warn { color: #ffc940; }
+
+/* Scrolling as in Plex (fork/scroll.js): rows above the chosen one fade out, a row ends with
+   room so that its last card can still move to the left, «Show all» closes a library row. */
+#home-rows > section {
+  transition: opacity 0.2s ease-out;
+}
+#home-rows > section.fork-above {
+  opacity: 0;
+}
+#home-rows .rail::after {
+  content: "";
+  flex: 0 0 calc(100% - 300px);
+}
+.rail .card.fork-see-all .art span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  font-weight: 600;
+  color: #fff;
+}
