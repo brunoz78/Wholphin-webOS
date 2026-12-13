@@ -493,3 +493,32 @@ nav button svg.fork-filled { fill: currentColor; stroke: none; width: 32px; heig
   font-weight: 600;
   color: #fff;
 }
+
+/* Side menu as in Plex: folded, it has no background and shows only search and home with a menu
+   sign below; it opens with its full list as soon as the focus enters it. */
+header:not(.drawer-open) {
+  background: transparent;
+}
+header:not(.drawer-open) nav button:not([data-nav="search"]):not([data-nav="home"]) {
+  opacity: 0;
+}
+header:not(.drawer-open)::after {
+  content: "";
+  position: absolute;
+  left: 22px;
+  top: 264px;
+  width: 30px;
+  height: 30px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 6h18M3 12h18M3 18h18' stroke='%239993a5' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+/* Home rows reach the left screen edge, so the card before the chosen one shows under the menu. */
+main.home-page {
+  margin-left: 0;
+  padding-left: 126px;
+}
+main.home-page #home-rows .rail {
+  padding-left: 126px;
+}
+main.home-page #home-rows section > h2 {
+  margin-left: 126px;
+}

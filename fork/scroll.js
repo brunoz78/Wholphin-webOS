@@ -8,7 +8,7 @@
 (function () {
   "use strict";
   var DURATION = 220,
-    SIDE = 16; // left padding of a row (.rail)
+    SIDE = 16; // left padding of a row (.rail) when the style sheet gives none
 
   var de = !window.wholphinI18n || window.wholphinI18n.lang !== "en";
   function t(en, german) {
@@ -65,7 +65,7 @@
         section = node.closest("section"),
         railBox = rail.getBoundingClientRect(),
         rect = node.getBoundingClientRect();
-      glide(rail, "scrollLeft", rail.scrollLeft + rect.left - railBox.left - SIDE);
+      glide(rail, "scrollLeft", rail.scrollLeft + rect.left - railBox.left - (parseFloat(getComputedStyle(rail).paddingLeft) || SIDE));
       if (section) {
         glide(rows, "scrollTop", rows.scrollTop + section.getBoundingClientRect().top - rows.getBoundingClientRect().top - 8);
         var above = true;
