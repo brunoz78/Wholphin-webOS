@@ -90,6 +90,37 @@
   }
   window.WholphinScroll = { handles: handles, run: run };
 
+  // Up and down on Home land on the card at the left of the other row (its first card unless
+  // that row was moved), not on the card straight above or below.
+  window.addEventListener(
+    "keydown",
+    function (e) {
+      var key = e.keyCode;
+      if (key !== 38 && key !== 40) return;
+      var node = document.activeElement,
+        rows = node && homeRail(node);
+      if (!rows) return;
+      var section = node.closest("section"),
+        next = section;
+      do next = key === 40 ? next.nextElementSibling : next.previousElementSibling;
+      while (next && (next.hidden || !next.querySelector(".rail .card")));
+      if (!next) return;
+      var rail = next.querySelector(".rail"),
+        left = rail.getBoundingClientRect().left + (parseFloat(getComputedStyle(rail).paddingLeft) || SIDE),
+        target = null;
+      Array.prototype.some.call(rail.querySelectorAll(".card"), function (card) {
+        target = card;
+        return card.getBoundingClientRect().right > left + 20;
+      });
+      if (!target) return;
+      e.preventDefault();
+      e.stopPropagation();
+      target.focus({ preventScroll: true });
+      run(target);
+    },
+    true,
+  );
+
   // ---- «Show all» at the end of a library row --------------------------------------------------
   function seeAll(rail) {
     var section = rail.closest("section"),
