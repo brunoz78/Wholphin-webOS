@@ -497,7 +497,18 @@ nav button svg.fork-filled { fill: currentColor; stroke: none; width: 32px; heig
 /* Side menu as in Plex: folded, it has no background and shows only search and home with a menu
    sign below; it opens with its full list as soon as the focus enters it. */
 header:not(.drawer-open) {
-  background: transparent;
+  top: 300px;
+  bottom: auto;
+  left: 18px;
+  width: 76px;
+  height: 278px;
+  padding: 14px 2px;
+  border-radius: 38px;
+  background: rgba(21, 18, 28, 0.55);
+}
+header:not(.drawer-open) #brand {
+  height: 48px;
+  margin: 0 0 8px 12px;
 }
 header:not(.drawer-open) nav button:not([data-nav="search"]):not([data-nav="home"]) {
   opacity: 0;
@@ -505,8 +516,8 @@ header:not(.drawer-open) nav button:not([data-nav="search"]):not([data-nav="home
 header:not(.drawer-open)::after {
   content: "";
   position: absolute;
-  left: 22px;
-  top: 264px;
+  left: 23px;
+  top: 226px;
   width: 30px;
   height: 30px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 6h18M3 12h18M3 18h18' stroke='%239993a5' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center / contain;
@@ -523,4 +534,15 @@ main.home-page #home-rows .rail {
 }
 main.home-page #home-rows section > h2 {
   margin-left: 126px;
+}
+
+/* Background picture over the whole screen as in Plex: the original shade was nearly black in the
+   lower half and on the left; now it only darkens as much as text and cards need. */
+#backdrop {
+  opacity: 0.9;
+}
+#backdrop-shade {
+  background:
+    linear-gradient(0deg, rgba(21, 18, 28, 0.7) 0%, rgba(21, 18, 28, 0.35) 45%, rgba(21, 18, 28, 0.1) 100%),
+    linear-gradient(90deg, rgba(21, 18, 28, 0.8) 0%, rgba(21, 18, 28, 0.5) 30%, rgba(21, 18, 28, 0) 70%);
 }

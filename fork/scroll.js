@@ -111,6 +111,12 @@
   }
   window.WholphinScroll = { handles: handles, run: run };
 
+  // The folded menu shows its first entries only: leaving it, its list goes back to the top.
+  document.addEventListener("focusin", function (e) {
+    var nav = document.querySelector("nav");
+    if (nav && !nav.contains(e.target) && nav.scrollTop) nav.scrollTop = 0;
+  });
+
   // Up and down on Home land on the card at the left of the other row (its first card unless
   // that row was moved), not on the card straight above or below.
   window.addEventListener(
