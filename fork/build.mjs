@@ -759,6 +759,37 @@ await patch(
     "      }",
   "Movie page: subtitles in the button row",
 );
+// The subtitle choice moves to the end only after the page is built: until then it was the first
+// button and became the main action (focus on it, «Play from beginning» with the replay icon).
+await patch(
+  "app.js",
+  '    var firstAction = actions.querySelector("button");',
+  "    var firstAction = Array.prototype.find.call(actions.querySelectorAll(\"button\"), function (b) {\n" +
+    '      return !b.closest(".fork-subtitle-action");\n' +
+    "    });",
+  "main action is never the subtitle choice",
+);
+// Series page: the cursor goes to «Play» / «Resume» once the next episode is known (the original
+// put it on the episode card).
+await patch(
+  "app.js",
+  "          target.focus();\n          main.scrollTop = 0;",
+  "          (seriesPlay && seriesPlay.isConnected && !seriesPlay.disabled ? seriesPlay : target).focus();\n          main.scrollTop = 0;",
+  "Series page: focus on Play",
+);
+// A title not started yet plays with «Play»: «from beginning» only next to «Resume».
+await patch(
+  "app.js",
+  '      var startButton = button(\n        "Play from beginning",',
+  '      var startButton = button(\n        ticks ? "Play from beginning" : "Play",',
+  "Play instead of Play from beginning",
+);
+await patch(
+  "app.js",
+  '                labelAction(startButton, "Play from beginning");',
+  '                labelAction(startButton, "Play");',
+  "Play after the position was cleared",
+);
 // Remote on the subtitle choice in a button row: left to the button before it, right stays, down to
 // the cast, up like the other buttons (the original sent every direction to the first button).
 // Handled before the app's own key handler, which would move the focus a second time.
