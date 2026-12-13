@@ -7,12 +7,22 @@
    (build patch in fork/build.mjs). Written for Chromium 79 (webOS 6). */
 (function () {
   "use strict";
-  var DURATION = 220,
+  var DURATION = 300,
     SIDE = 16; // left padding of a row (.rail) when the style sheet gives none
 
   var de = !window.wholphinI18n || window.wholphinI18n.lang !== "en";
   function t(en, german) {
     return de ? german : en;
+  }
+
+  // ---- sliding rows ---------------------------------------------------------------------------
+  // Home rows don't scroll: their cards are shifted (transform, CSS transition), which the TV's
+  // graphics chip animates smoothly; scrolling frame by frame stuttered on the TVs.
+  // `to`: the card's place in the row (offsetLeft, unaffected by the shift) minus the row's padding.
+  function slide(rail, to) {
+    if (rail.scrollLeft) rail.scrollLeft = 0;
+    var x = Math.max(0, Math.round(to));
+    rail.style.setProperty("--fork-x", x + "px");
   }
 
   // ---- gliding scroll -------------------------------------------------------------------------
@@ -73,10 +83,8 @@
     var rows = homeRail(node);
     if (rows) {
       var rail = node.closest(".rail"),
-        section = node.closest("section"),
-        railBox = rail.getBoundingClientRect(),
-        rect = node.getBoundingClientRect();
-      glide(rail, "scrollLeft", rail.scrollLeft + rect.left - railBox.left - (parseFloat(getComputedStyle(rail).paddingLeft) || SIDE));
+        section = node.closest("section");
+      slide(rail, node.offsetLeft - (parseFloat(getComputedStyle(rail).paddingLeft) || SIDE));
       if (section) {
         glide(rows, "scrollTop", rows.scrollTop + section.getBoundingClientRect().top - rows.getBoundingClientRect().top - 8);
         var above = true;

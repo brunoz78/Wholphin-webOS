@@ -530,6 +530,7 @@ main.home-page #home-rows {
   left: -110px;
 }
 main.home-page #home-rows .rail {
+  position: relative;
   padding-left: 126px;
 }
 main.home-page #home-rows section > h2 {
@@ -567,4 +568,15 @@ main.home-page #home-rows section > h2 {
 }
 body.choosing-profile #fork-backdrop-old {
   display: none;
+}
+
+/* Home rows slide their cards (fork/scroll.js sets --fork-x) instead of scrolling. */
+main.home-page #home-rows .rail {
+  position: relative;
+  overflow-x: hidden;
+}
+main.home-page #home-rows .rail > * {
+  transform: translate3d(calc(-1 * var(--fork-x, 0px)), 0, 0);
+  transition: transform 0.45s cubic-bezier(0.22, 0.8, 0.3, 1);
+  will-change: transform;
 }
