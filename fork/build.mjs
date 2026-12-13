@@ -129,6 +129,28 @@ await patch(
     '      else card.scrollIntoView({ block: "nearest", inline: "nearest" });\n      main.scrollTop = 0;',
   "episode row keeps room for the frame",
 );
+// Collections show their films right below the description: no extra "Browse" step.
+await patch(
+  "app.js",
+  '    } else if (item.IsFolder) {\n      button(\n        "Browse " + item.Name,',
+  '    } else if (item.IsFolder && item.Type === "BoxSet") {\n' +
+    '      var boxActions = actions;\n' +
+    '      api("/Users/" + session.user + "/Items", { ParentId: id, Fields: "PrimaryImageAspectRatio,ProductionYear", SortBy: "ProductionYear,SortName", EnableUserData: true })\n' +
+    '        .then(function (data) {\n' +
+    '          if (!boxActions.isConnected) return;\n' +
+    '          var films = (data && data.Items) || [];\n' +
+    '          if (!films.length) return;\n' +
+    '          var box = el("section", null, main);\n' +
+    '          box.className = "fork-collection-items";\n' +
+    '          el("h2", "Movies", box);\n' +
+    '          var filmRow = cards(films, box, "portrait");\n' +
+    '          var top = main.scrollTop;\n' +
+    '          if (filmRow.firstChild && (!document.activeElement || document.activeElement === document.body || boxActions.contains(document.activeElement))) { filmRow.firstChild.focus({ preventScroll: true }); main.scrollTop = top; }\n' +
+    '        })\n' +
+    '        .catch(function () {});\n' +
+    '    } else if (item.IsFolder) {\n      button(\n        "Browse " + item.Name,',
+  "collection films on its page",
+);
 // Scrolling as in Plex (fork/scroll.js): on Home and in a library the focus no longer jumps the
 // page by the browser's "nearest" rule; the chosen card glides to a fixed place instead.
 await patch(
