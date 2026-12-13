@@ -85,7 +85,8 @@ await fs.writeFile(path.join(out, "index.html"), html);
 // so a change of the original is noticed instead of silently dropping the feature.
 async function patch(file, from, to, why) {
   const p = path.join(out, file),
-    code = await fs.readFile(p, "utf8");
+    // Line ends depend on the checkout (Windows: CRLF); multi-line anchors are written with \n.
+    code = (await fs.readFile(p, "utf8")).replace(/\r\n/g, "\n");
   if (!code.includes(from)) throw new Error(`Patch "${why}" no longer fits ${file}`);
   await fs.writeFile(p, code.replace(from, to));
 }
@@ -96,6 +97,28 @@ await patch(
   '        message(error.message || "Something went wrong.");',
   '        if (error && error.name === "AbortError") return;\n        message(error.message || "Something went wrong.");',
   "cancelled requests are no error",
+);
+// Profiles need the Bonfire plugin on the server. Without it the profile page was a trap: Back
+// reloaded it and only "Sign out" led away. Back (and a button) now return to Home, and the
+// settings show "Switch profile" only when Bonfire answered.
+await patch(
+  "app.js",
+  '    if (main.classList.contains("profiles-page")) return profilesPage();',
+  '    if (main.classList.contains("profiles-page"))\n' +
+    '      return main.querySelector(".profile-card") ? profilesPage() : go(function () { return home(); });',
+  "Back leaves a profile page without profiles",
+);
+await patch(
+  "app.js",
+  '      button("Retry profiles", profilesPage, content);\n      button("Sign out", signOut, content);\n    }\n    if (!valid()) return;',
+  '      button("Retry profiles", profilesPage, content);\n      button("Back", function () { return go(function () { return home(); }); }, content);\n      button("Sign out", signOut, content);\n    }\n    if (!valid()) return;',
+  "way back from a profile page without Bonfire",
+);
+await patch(
+  "app.js",
+  '    row(\n      profile,\n      "Switch profile",',
+  '    if (bonfireAvailable) row(\n      profile,\n      "Switch profile",',
+  "Switch profile only with Bonfire",
 );
 // Subtitle defaults of the fork: off unless chosen (the original remembers the last choice and
 // picks English subtitles for every non-English audio track, i.e. also for German audio).
