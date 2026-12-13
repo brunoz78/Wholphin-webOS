@@ -522,3 +522,6 @@ main.home-page #home-rows .rail {
 main.home-page #home-rows section > h2 {
   margin-left: 126px;
 }
+main.home-page #home-preview {
+  left: 126px;
+}
