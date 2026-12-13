@@ -121,6 +121,14 @@ await patch(
   '    if (bonfireAvailable) row(\n      profile,\n      "Switch profile",',
   "Switch profile only with Bonfire",
 );
+// Season view: the episode row scrolled by the browser's rule and cut the frame of the first episode.
+await patch(
+  "app.js",
+  '      card.scrollIntoView({ block: "nearest", inline: "nearest" });\n      main.scrollTop = 0;',
+  '      if (window.WholphinScroll && window.WholphinScroll.handles(card)) window.WholphinScroll.run(card);\n' +
+    '      else card.scrollIntoView({ block: "nearest", inline: "nearest" });\n      main.scrollTop = 0;',
+  "episode row keeps room for the frame",
+);
 // Scrolling as in Plex (fork/scroll.js): on Home and in a library the focus no longer jumps the
 // page by the browser's "nearest" rule; the chosen card glides to a fixed place instead.
 await patch(
