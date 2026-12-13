@@ -111,6 +111,14 @@
   }
   window.WholphinScroll = { handles: handles, run: run };
 
+  // Libraries and collections show the background picture of the chosen title, as Home does.
+  document.addEventListener("focusin", function (e) {
+    var card = e.target,
+      main = document.getElementById("main");
+    if (!main || !main.classList.contains("library-page") || !card.classList || !card.classList.contains("card") || !card.item) return;
+    if (window.WholphinUi && window.WholphinUi.setBackdrop) window.WholphinUi.setBackdrop(card.item);
+  });
+
   // The folded menu shows its first entries only: leaving it, its list goes back to the top.
   document.addEventListener("focusin", function (e) {
     var nav = document.querySelector("nav");
