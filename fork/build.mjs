@@ -53,6 +53,7 @@ await fs.copyFile(path.join(fork, "overview.js"), path.join(out, "overview.js"))
 await fs.copyFile(path.join(fork, "filmography.js"), path.join(out, "filmography.js"));
 await fs.copyFile(path.join(fork, "plex.js"), path.join(out, "plex.js"));
 await fs.copyFile(path.join(fork, "continue.js"), path.join(out, "continue.js"));
+await fs.copyFile(path.join(fork, "scroll.js"), path.join(out, "scroll.js"));
 await fs.copyFile(path.join(fork, "trailer.js"), path.join(out, "trailer.js"));
 await fs.copyFile(path.join(fork, "navicons.js"), path.join(out, "navicons.js"));
 await fs.copyFile(path.join(fork, "playback/theme.js"), path.join(out, "theme.js"));
@@ -69,7 +70,7 @@ html = html
   .replace(
     appHook,
     '<script src="pgs.js"></script>\n    <script src="codecs.js"></script>\n    <script src="login.js"></script>\n    <script src="navicons.js"></script>\n    ' + appHook +
-      '\n    <script src="stats.js"></script>\n    <script src="startinfo.js"></script>\n    <script src="dialog.js"></script>\n    <script src="nav.js"></script>\n    <script src="extras.js"></script>\n    <script src="exit.js"></script>\n    <script src="overview.js"></script>\n    <script src="filmography.js"></script>\n    <script src="plex.js"></script>\n    <script src="continue.js"></script>\n    <script src="trailer.js"></script>\n    <script src="upcoming.js"></script>',
+      '\n    <script src="stats.js"></script>\n    <script src="startinfo.js"></script>\n    <script src="dialog.js"></script>\n    <script src="nav.js"></script>\n    <script src="extras.js"></script>\n    <script src="exit.js"></script>\n    <script src="overview.js"></script>\n    <script src="filmography.js"></script>\n    <script src="plex.js"></script>\n    <script src="continue.js"></script>\n    <script src="scroll.js"></script>\n    <script src="trailer.js"></script>\n    <script src="upcoming.js"></script>',
   )
   // Theme music must exist before the app opens its first page.
   .replace(
@@ -119,6 +120,27 @@ await patch(
   '    row(\n      profile,\n      "Switch profile",',
   '    if (bonfireAvailable) row(\n      profile,\n      "Switch profile",',
   "Switch profile only with Bonfire",
+);
+// Scrolling as in Plex (fork/scroll.js): on Home and in a library the focus no longer jumps the
+// page by the browser's "nearest" rule; the chosen card glides to a fixed place instead.
+await patch(
+  "app.js",
+  "    node.focus();\n    if (nav.contains(node)) {",
+  "    var forkScroll = window.WholphinScroll && window.WholphinScroll.handles(node);\n" +
+    "    node.focus(forkScroll ? { preventScroll: true } : undefined);\n    if (nav.contains(node)) {",
+  "focus without the browser's scrolling where the fork scrolls",
+);
+await patch(
+  "app.js",
+  '    } else node.scrollIntoView({ block: "nearest", inline: "nearest" });',
+  '    } else if (forkScroll) window.WholphinScroll.run(node);\n    else node.scrollIntoView({ block: "nearest", inline: "nearest" });',
+  "fork scrolling instead of scrollIntoView",
+);
+await patch(
+  "app.js",
+  "    if (rows && rows.contains(node)) {\n      var section = node.closest(\"section\");",
+  "    if (rows && rows.contains(node) && !forkScroll) {\n      var section = node.closest(\"section\");",
+  "Home rows glide in fork/scroll.js",
 );
 // Subtitle defaults of the fork: off unless chosen (the original remembers the last choice and
 // picks English subtitles for every non-English audio track, i.e. also for German audio).
