@@ -140,6 +140,10 @@ await patch(
     '          if (!boxActions.isConnected) return;\n' +
     '          var films = (data && data.Items) || [];\n' +
     '          if (!films.length) return;\n' +
+    '          if (!(item.BackdropImageTags && item.BackdropImageTags.length)) {\n' +
+    '            var withPicture = films.find(function (f) { return f.BackdropImageTags && f.BackdropImageTags.length; });\n' +
+    '            if (withPicture) setBackdrop(withPicture);\n' +
+    '          }\n' +
     '          var box = el("section", null, main);\n' +
     '          box.className = "fork-collection-items";\n' +
     '          el("h2", "Movies", box);\n' +
