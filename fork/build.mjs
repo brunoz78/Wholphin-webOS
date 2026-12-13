@@ -886,7 +886,7 @@ await patch(
 await patch(
   "app.js",
   "  function previewItem(item) {",
-  "  window.WholphinUi = { cards: cards, previewItem: previewItem, setBackdrop: setBackdrop };\n" +
+  "  window.WholphinUi = { cards: cards, previewItem: previewItem, setBackdrop: setBackdrop, api: api, user: function () { return session && session.user; } };\n" +
     "  function previewItem(item) {",
   "Cards for fork rows",
 );
