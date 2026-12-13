@@ -116,8 +116,88 @@
     var card = e.target,
       main = document.getElementById("main");
     if (!main || !main.classList.contains("library-page") || !card.classList || !card.classList.contains("card") || !card.item) return;
-    if (window.WholphinUi && window.WholphinUi.setBackdrop) window.WholphinUi.setBackdrop(card.item);
+    if (!window.WholphinUi || !window.WholphinUi.setBackdrop) return;
+    var item = card.item;
+    if (item.BackdropImageTags && item.BackdropImageTags.length) return window.WholphinUi.setBackdrop(item);
+    // A collection mostly has no picture of its own: the one of its first title instead.
+    if (item.Type === "BoxSet" || item.Type === "Folder") return collectionBackdrop(item);
+    window.WholphinUi.setBackdrop(item);
   });
+  var collectionPictures = {};
+  function collectionBackdrop(item) {
+    var ui = window.WholphinUi,
+      known = collectionPictures[item.Id];
+    var found = known
+      ? Promise.resolve(known)
+      : ui
+          .api("/Users/" + encodeURIComponent(ui.user()) + "/Items", {
+            ParentId: item.Id,
+            Recursive: true,
+            ImageTypes: "Backdrop",
+            Limit: 1,
+            SortBy: "ProductionYear,SortName",
+          })
+          .then(function (data) {
+            var first = (data.Items || [])[0] || item;
+            collectionPictures[item.Id] = first;
+            return first;
+          });
+    found
+      .then(function (picture) {
+        var active = document.activeElement;
+        if (active && active.item === item) window.WholphinUi.setBackdrop(picture);
+      })
+      .catch(function () {});
+  }
+
+  // Background pictures cross-fade (0.3 s): the old picture stays until the new one has loaded,
+  // then one fades out while the other fades in. Without a new picture the old one fades out.
+  (function () {
+    var backdrop = document.getElementById("backdrop");
+    if (!backdrop || !window.MutationObserver) return;
+    // A canvas copy: the app releases the picture's data once loaded, so its address can't be reused.
+    var old = document.createElement("canvas");
+    old.id = "fork-backdrop-old";
+    old.setAttribute("aria-hidden", "true");
+    function copy() {
+      var w = backdrop.naturalWidth,
+        h = backdrop.naturalHeight,
+        W = window.innerWidth,
+        H = window.innerHeight;
+      if (!w || !h) return false;
+      old.width = W;
+      old.height = H;
+      var scale = Math.max(W / w, H / h),
+        dw = w * scale,
+        dh = h * scale;
+      try {
+        old.getContext("2d").drawImage(backdrop, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      } catch (_) {
+        return false;
+      }
+      return true;
+    }
+    backdrop.parentNode.insertBefore(old, backdrop.nextSibling);
+    var shown = !backdrop.hidden && backdrop.getAttribute("src"),
+      giveUp = 0;
+    function fadeOld() {
+      clearTimeout(giveUp);
+      old.style.transition = "opacity 0.3s ease";
+      old.style.opacity = "0";
+    }
+    new MutationObserver(function () {
+      var visible = !backdrop.hidden && backdrop.getAttribute("src");
+      if (shown && !visible) {
+        // The picture is going: keep a copy in front until its successor is there.
+        old.style.transition = "none";
+        old.style.opacity = copy() ? "0.9" : "0";
+        clearTimeout(giveUp);
+        if (!backdrop.getAttribute("src")) fadeOld();
+        else giveUp = setTimeout(fadeOld, 1500);
+      } else if (visible && visible !== shown) fadeOld();
+      shown = visible ? backdrop.currentSrc || visible : null;
+    }).observe(backdrop, { attributes: true, attributeFilter: ["hidden", "src"] });
+  })();
 
   // The folded menu shows its first entries only: leaving it, its list goes back to the top.
   document.addEventListener("focusin", function (e) {

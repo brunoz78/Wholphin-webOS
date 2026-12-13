@@ -546,3 +546,25 @@ main.home-page #home-rows section > h2 {
     linear-gradient(0deg, rgba(21, 18, 28, 0.7) 0%, rgba(21, 18, 28, 0.35) 45%, rgba(21, 18, 28, 0.1) 100%),
     linear-gradient(90deg, rgba(21, 18, 28, 0.8) 0%, rgba(21, 18, 28, 0.5) 30%, rgba(21, 18, 28, 0) 70%);
 }
+#backdrop {
+  transition: opacity 0.3s ease;
+}
+#backdrop[hidden] {
+  display: block !important;
+  opacity: 0 !important;
+  transition: none;
+}
+#fork-backdrop-old {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+body.choosing-profile #fork-backdrop-old {
+  display: none;
+}
