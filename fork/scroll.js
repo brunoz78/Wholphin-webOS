@@ -53,8 +53,19 @@
       ? main
       : null;
   }
+  // Any other row (episodes, cast, similar titles): only moved when the card leaves it, but with
+  // room for the focus frame (the browser's own scrolling stopped at the edge and cut the frame).
+  function otherRail(node) {
+    var main = document.getElementById("main");
+    return main && main.contains(node) && !homeRail(node) && node.closest(".rail");
+  }
   function handles(node) {
-    return !!(node && (homeRail(node) || libraryGrid(node)));
+    return !!(node && (homeRail(node) || libraryGrid(node) || otherRail(node)));
+  }
+  var ROOM = 24;
+  function nearest(box, prop, start, end, lower, upper) {
+    if (start < lower + ROOM) glide(box, prop, box[prop] - (lower + ROOM - start));
+    else if (end > upper - ROOM) glide(box, prop, box[prop] + (end - (upper - ROOM)));
   }
 
   function run(node) {
@@ -74,6 +85,16 @@
           if (s.classList) s.classList.toggle("fork-above", above);
         });
       }
+      return true;
+    }
+    var other = otherRail(node);
+    if (other) {
+      var r = node.getBoundingClientRect(),
+        rb = other.getBoundingClientRect(),
+        page = document.getElementById("main"),
+        pb = page.getBoundingClientRect();
+      nearest(other, "scrollLeft", r.left, r.right, rb.left, rb.right);
+      nearest(page, "scrollTop", r.top, r.bottom, pb.top, pb.bottom);
       return true;
     }
     var main = libraryGrid(node),

@@ -513,15 +513,14 @@ header:not(.drawer-open)::after {
 }
 /* Home rows reach the left screen edge, so the card before the chosen one shows under the menu. */
 main.home-page {
-  margin-left: 0;
-  padding-left: 126px;
+  overflow: visible;
+}
+main.home-page #home-rows {
+  left: -110px;
 }
 main.home-page #home-rows .rail {
   padding-left: 126px;
 }
 main.home-page #home-rows section > h2 {
   margin-left: 126px;
-}
-main.home-page #home-preview {
-  left: 126px;
 }
