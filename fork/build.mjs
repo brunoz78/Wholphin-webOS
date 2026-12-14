@@ -155,6 +155,24 @@ await patch(
     '    } else if (item.IsFolder) {\n      button(\n        "Browse " + item.Name,',
   "collection films on its page",
 );
+// Posters load ahead: the observer measured against the window, but pages scroll inside <main>,
+// which clips everything below, so posters only loaded once visible.
+await patch(
+  "app.js",
+  '        { root: null, rootMargin: "160px 240px" },',
+  '        { root: document.getElementById("main"), rootMargin: "1400px 600px" },',
+  "posters load ahead in libraries",
+);
+await patch(
+  "app.js",
+  "      card.nextElementSibling && card.nextElementSibling.nextElementSibling,\n    ].forEach(function (node) {\n      if (node) loadPoster(node.querySelector(\"img[data-src]\"));\n    });",
+  "      card.nextElementSibling && card.nextElementSibling.nextElementSibling,\n    ].forEach(function (node) {\n      if (node) loadPoster(node.querySelector(\"img[data-src]\"));\n    });\n" +
+    "    // The next rows of a library grid too.\n" +
+    "    if (card.parentNode && card.parentNode.classList.contains(\"grid\"))\n" +
+    "      for (var ahead = card.nextElementSibling, n = 0; ahead && n < 24; ahead = ahead.nextElementSibling, n++)\n" +
+    "        loadPoster(ahead.querySelector(\"img[data-src]\"));",
+  "next grid rows load ahead",
+);
 // Scrolling as in Plex (fork/scroll.js): on Home and in a library the focus no longer jumps the
 // page by the browser's "nearest" rule; the chosen card glides to a fixed place instead.
 await patch(
