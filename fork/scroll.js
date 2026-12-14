@@ -57,9 +57,13 @@
     var rows = document.getElementById("home-rows");
     return rows && rows.contains(node) && node.closest(".rail") ? rows : null;
   }
+  // Library pages: the library itself, its tabs (collections, genres) and lists such as the watchlist.
+  function isLibrary(main) {
+    return main.classList.contains("library-page") || main.classList.contains("tv-library-page");
+  }
   function libraryGrid(node) {
     var main = document.getElementById("main");
-    return main && main.classList.contains("library-page") && node.classList && node.classList.contains("card") && node.closest(".grid")
+    return main && isLibrary(main) && node.classList && node.classList.contains("card") && node.closest(".grid")
       ? main
       : null;
   }
@@ -109,7 +113,8 @@
       grid = node.closest(".grid"),
       // The library is a virtual list: an empty spacer before the grid stands for the rows above,
       // so the list starts at the top of the grid's parent.
-      holder = grid.parentNode,
+      // A grid right inside <main> (watchlist) has no such spacer: its own top counts.
+      holder = grid.parentNode === main ? grid : grid.parentNode,
       mainTop = main.getBoundingClientRect().top,
       start = holder.getBoundingClientRect().top - mainTop + main.scrollTop + (parseFloat(getComputedStyle(grid).paddingTop) || 0),
       top = node.getBoundingClientRect().top - mainTop + main.scrollTop;
@@ -123,7 +128,7 @@
   document.addEventListener("focusin", function (e) {
     var card = e.target,
       main = document.getElementById("main");
-    if (!main || !main.classList.contains("library-page") || !card.classList || !card.classList.contains("card") || !card.item) return;
+    if (!main || !isLibrary(main) || !card.classList || !card.classList.contains("card") || !card.item) return;
     if (!window.WholphinUi || !window.WholphinUi.setBackdrop) return;
     var item = card.item;
     if (item.BackdropImageTags && item.BackdropImageTags.length) return window.WholphinUi.setBackdrop(item);
