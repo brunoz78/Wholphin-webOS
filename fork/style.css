@@ -580,3 +580,10 @@ main.home-page #home-rows .rail > * {
   transition: transform 0.45s cubic-bezier(0.22, 0.8, 0.3, 1);
   will-change: transform;
 }
+
+/* Rows other than Home end with room for the focus frame of their last card: older Chromium
+   (webOS) leaves out a scrolling row's right padding, so the frame was cut. */
+main:not(.home-page) .rail::after {
+  content: "";
+  flex: 0 0 24px;
+}
