@@ -173,6 +173,24 @@ await patch(
     "        loadPoster(ahead.querySelector(\"img[data-src]\"));",
   "next grid rows load ahead",
 );
+// LG: Jellyfin's DefaultAudioStreamIndex follows the user's language, but LG's player plays the
+// track flagged default in the file. A wanted track that isn't the file's default needs a remux.
+await patch(
+  "app.js",
+  "      var audioNeedsRemux = !nativeTrackControl && options.audioIndex != null &&\n        (!sourceMetadata || options.audioIndex !== sourceMetadata.DefaultAudioStreamIndex);",
+  "      var fileAudioStreams = ((sourceMetadata && sourceMetadata.MediaStreams) || []).filter(function (s) { return s.Type === \"Audio\"; }),\n" +
+    "        fileAudio = fileAudioStreams.find(function (s) { return s.IsDefault; }) || fileAudioStreams[0],\n" +
+    "        wantedAudio = options.audioIndex != null ? options.audioIndex : sourceMetadata && sourceMetadata.DefaultAudioStreamIndex;\n" +
+    "      var audioNeedsRemux = !nativeTrackControl && wantedAudio != null &&\n" +
+    "        (fileAudio ? wantedAudio !== fileAudio.Index : !sourceMetadata || wantedAudio !== sourceMetadata.DefaultAudioStreamIndex);",
+  "LG plays the chosen audio track",
+);
+await patch(
+  "app.js",
+  "        AudioStreamIndex: options.audioIndex,\n        SubtitleStreamIndex: subtitleCues ? -1 : options.subtitleIndex,",
+  "        AudioStreamIndex: options.audioIndex != null ? options.audioIndex : audioNeedsRemux ? wantedAudio : undefined,\n        SubtitleStreamIndex: subtitleCues ? -1 : options.subtitleIndex,",
+  "LG plays the chosen audio track (request)",
+);
 // Scrolling as in Plex (fork/scroll.js): on Home and in a library the focus no longer jumps the
 // page by the browser's "nearest" rule; the chosen card glides to a fixed place instead.
 await patch(
