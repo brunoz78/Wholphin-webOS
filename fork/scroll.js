@@ -106,7 +106,18 @@
         page = document.getElementById("main"),
         pb = page.getBoundingClientRect();
       nearest(other, "scrollLeft", r.left, r.right, rb.left, rb.right);
-      nearest(page, "scrollTop", r.top, r.bottom, pb.top, pb.bottom);
+      // Near the top of the page (cast, photo, buttons above): show the page from its top.
+      if (r.bottom - pb.top + page.scrollTop < page.clientHeight - ROOM) glide(page, "scrollTop", 0);
+      else nearest(page, "scrollTop", r.top, r.bottom, pb.top, pb.bottom);
+      return true;
+    }
+    var firstGrid = libraryGrid(node) && node.closest(".grid") === libraryGrid(node).querySelector(".grid");
+    if (!firstGrid) {
+      // A further grid below the library (watchlist «Not in your library yet»): just keep it in view.
+      var lp = document.getElementById("main"),
+        cr = node.getBoundingClientRect(),
+        lb = lp.getBoundingClientRect();
+      nearest(lp, "scrollTop", cr.top, cr.bottom, lb.top, lb.bottom);
       return true;
     }
     var main = libraryGrid(node),
