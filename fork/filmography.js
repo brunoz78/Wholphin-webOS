@@ -178,8 +178,11 @@
           if (!next && key === 38) {
             var card = (ctx.grid && ctx.grid.querySelector(".card")) || document.getElementById("fork-more");
             if (card) {
-              card.focus();
-              card.scrollIntoView({ block: "nearest" });
+              // Back at the top of the person page: photo and biography come into view again.
+              card.focus({ preventScroll: true });
+              var main = document.getElementById("main");
+              if (window.WholphinScroll && window.WholphinScroll.handles(card)) window.WholphinScroll.run(card);
+              else if (main) main.scrollTop = 0;
             }
             return;
           }
