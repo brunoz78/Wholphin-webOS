@@ -47,6 +47,11 @@
   ]
  ],
  "strings": {
+  "Preferred audio language": "Bevorzugte Tonsprache",
+  "Use profile setting": "Einstellung des Profils verwenden",
+  "Played first when a title has it. Syncs across Ember devices for this profile.": "Wird zuerst gespielt, wenn ein Titel sie hat. Wird für dieses Profil auf allen Geräten abgeglichen.",
+  "Preferred audio language:": "Bevorzugte Tonsprache:",
+  "Preferred audio language: {0}": "Bevorzugte Tonsprache: {0}",
   "(copy/encode not reported)": "(Kopieren/Umwandeln nicht gemeldet)",
   ", PIN required": ", PIN erforderlich",
   "1 movie": "1 Film",
