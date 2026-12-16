@@ -191,6 +191,62 @@ await patch(
   "        AudioStreamIndex: options.audioIndex != null ? options.audioIndex : audioNeedsRemux ? wantedAudio : undefined,\n        SubtitleStreamIndex: subtitleCues ? -1 : options.subtitleIndex,",
   "LG plays the chosen audio track (request)",
 );
+// Setting «Preferred audio language»: the language played by default, before the remembered last
+// choice and the Jellyfin profile. Stored with the anime language and synced the same way.
+await patch(
+  "app.js",
+  '    row(playback, "Anime audio language", function () {',
+  '    var audioNames = {deu: "German", eng: "English", fra: "French", ita: "Italian", spa: "Spanish", jpn: "Japanese", kor: "Korean", zho: "Chinese"};\n' +
+    '    row(playback, "Preferred audio language", function () {\n' +
+    '      return audioNames[readPreference("audio-defaults", {}).language] || "Use profile setting";\n' +
+    '    }, "Played first when a title has it. Syncs across Ember devices for this profile.", function (control) {\n' +
+    '      var choices = [["", "Use profile setting"]].concat(Object.keys(audioNames).map(function (code) { return [code, audioNames[code]]; }));\n' +
+    '      settingChoices("Preferred audio language", choices, readPreference("audio-defaults", {}).language || "", function (value) {\n' +
+    '        saveLanguagePreference("audio-defaults", Object.assign({}, readPreference("audio-defaults", {}), {language: value}));\n' +
+    '        control.refreshSetting();\n' +
+    '      }, control);\n' +
+    '    }, function () {\n' +
+    '      return "Preferred audio language: " + (audioNames[readPreference("audio-defaults", {}).language] || "Use profile setting");\n' +
+    '    });\n' +
+    '    row(playback, "Anime audio language", function () {',
+  "preferred audio language setting",
+);
+await patch(
+  "app.js",
+  '        saveLanguagePreference("audio-defaults", {animeLanguage: value});',
+  '        saveLanguagePreference("audio-defaults", Object.assign({}, readPreference("audio-defaults", {}), {animeLanguage: value}));',
+  "anime language keeps the preferred language",
+);
+await patch(
+  "app.js",
+  '              ["", "jpn", "eng", "spa", "fra", "deu", "kor", "zho"].indexOf(remote.animeLanguage) >= 0)\n            remote = {animeLanguage: remote.animeLanguage};',
+  '              ["", "jpn", "eng", "spa", "fra", "deu", "kor", "zho"].indexOf(remote.animeLanguage || "") >= 0 &&\n' +
+    '              ["", "deu", "eng", "fra", "ita", "spa", "jpn", "kor", "zho"].indexOf(remote.language || "") >= 0)\n' +
+    '            remote = {animeLanguage: remote.animeLanguage || "", language: remote.language || ""};',
+  "preferred audio language syncs",
+);
+await patch(
+  "app.js",
+  '      chosen = C.preferredTrack(source || {}, "Audio", scoped);\n    if (chosen != null) return chosen;',
+  '      chosen = C.preferredTrack(source || {}, "Audio", scoped);\n    if (chosen != null) return chosen;\n' +
+    '    var wantedLanguage = readPreference("audio-defaults", {}).language;\n' +
+    '    if (wantedLanguage) {\n' +
+    '      var alias = {deu: "ger", fra: "fre", zho: "chi"}[wantedLanguage],\n' +
+    '        inLanguage = ((source && source.MediaStreams) || []).filter(function (s) {\n' +
+    '          var l = String(s.Language || "").toLowerCase();\n' +
+    '          return s.Type === "Audio" && (l === wantedLanguage || l === alias);\n' +
+    '        });\n' +
+    '      var pick = inLanguage.find(function (s) { return s.IsDefault; }) || inLanguage[0];\n' +
+    '      if (pick) return pick.Index;\n' +
+    '    }',
+  "preferred audio language is played",
+);
+await patch(
+  "app.js",
+  '          subtitleDefaults().mode !== "remember" || subtitleDefaults().foreignEnglish || readPreference("audio-defaults", {}).animeLanguage ||',
+  '          subtitleDefaults().mode !== "remember" || subtitleDefaults().foreignEnglish || readPreference("audio-defaults", {}).animeLanguage || readPreference("audio-defaults", {}).language ||',
+  "preferred audio language needs the track list",
+);
 // Scrolling as in Plex (fork/scroll.js): on Home and in a library the focus no longer jumps the
 // page by the browser's "nearest" rule; the chosen card glides to a fixed place instead.
 await patch(
