@@ -249,6 +249,54 @@ await patch(
   '          subtitleDefaults().mode !== "remember" || subtitleDefaults().foreignEnglish || readPreference("audio-defaults", {}).animeLanguage || readPreference("audio-defaults", {}).language ||',
   "preferred audio language needs the track list",
 );
+// Fire TV: a file the device player cannot read (e.g. an MKV whose tracks use zlib compression,
+// "ContentCompAlgo 0 not supported" in Media3) first gets a server remux with unchanged video and
+// audio. Only when that fails too does playback fall back to Compatibility (H.264 / AAC stereo).
+// Later track changes of the same video keep the remux instead of trying direct play again.
+await patch(
+  "app.js",
+  "      if (options.compatibility == null) options.compatibility = previous.compatibility;",
+  "      if (options.compatibility == null) options.compatibility = previous.compatibility;\n" +
+    "      if (options.noDirectPlay == null) options.noDirectPlay = previous.noDirectPlay;",
+  "Track change keeps the server remux",
+);
+await patch(
+  "app.js",
+  "      var skipDirectPlay = !!policy.audioRemux || audioOnly || !!live || !!options.compatibility ||",
+  "      var skipDirectPlay = !!policy.audioRemux || audioOnly || !!live || !!options.compatibility || !!options.noDirectPlay ||",
+  "Remux instead of direct play",
+);
+await patch(
+  "app.js",
+  "        compatibility: !!options.compatibility,\n        maxBitrate: maxBitrate,",
+  "        compatibility: !!options.compatibility,\n        noDirectPlay: !!options.noDirectPlay,\n        maxBitrate: maxBitrate,",
+  "Remember the server remux",
+);
+await patch(
+  "app.js",
+  '        policyReason: policy.mpv && selected.method !== "DirectPlay" ? "Server conversion uses Media3" : policy.reason,',
+  '        policyReason: options.noDirectPlay && options.policyReason ? options.policyReason : policy.mpv && selected.method !== "DirectPlay" ? "Server conversion uses Media3" : policy.reason,',
+  "Reason of the server remux",
+);
+await patch(
+  "app.js",
+  "    try {\n      await play(active.item, ticks, false, false, {\n        compatibility: true,\n" +
+    "        metrics: automatic ? active.metrics : null,\n" +
+    "        learnDecoder: automatic && active.decoderRejected && active.decoderKey,",
+  '    var remuxFirst = automatic && P.id === "firetv" && active.nativeMode && active.method === "DirectPlay" && !active.noDirectPlay;\n' +
+    "    try {\n      await play(active.item, ticks, false, false, {\n        compatibility: !remuxFirst,\n" +
+    "        noDirectPlay: remuxFirst || undefined,\n" +
+    "        metrics: automatic ? active.metrics : null,\n" +
+    "        learnDecoder: !remuxFirst && automatic && active.decoderRejected && active.decoderKey,",
+  "Failed direct play: server remux first",
+);
+await patch(
+  "app.js",
+  '          ? active.fallbackReason + "; retried with Compatibility"',
+  '          ? active.fallbackReason + (remuxFirst ? "; retried with server remux" : "; retried with Compatibility")',
+  "Reason text of the retry",
+);
+
 // Scrolling as in Plex (fork/scroll.js): on Home and in a library the focus no longer jumps the
 // page by the browser's "nearest" rule; the chosen card glides to a fixed place instead.
 await patch(
