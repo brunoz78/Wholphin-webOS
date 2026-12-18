@@ -233,8 +233,14 @@
     if (grid && grid.classList.contains("episode-grid")) return;
     var b = el("button", "fork-view-toggle", null, toolbar);
     b.setAttribute("data-no-i18n", "");
+    // A symbol for the current view, as in Plex: four tiles or three lines. The words stay as
+    // the button's label for screen readers.
     function render() {
-      b.textContent = t("View: ", "Ansicht: ") + (listMode() ? t("List", "Liste") : t("Grid", "Kacheln"));
+      var list = listMode();
+      b.setAttribute("aria-label", t("View: ", "Ansicht: ") + (list ? t("List", "Liste") : t("Grid", "Kacheln")));
+      b.innerHTML = list
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/></svg>';
     }
     b.onclick = function () {
       write(VIEW_KEY, listMode() ? "grid" : "list");
