@@ -230,6 +230,23 @@
     if (nav && !nav.contains(e.target) && nav.scrollTop) nav.scrollTop = 0;
   });
 
+  // The clock stays at the top right while a page scrolls (e.g. the filmography of a person):
+  // once content slides below it, it gets a dark background so it stays readable and the
+  // poster behind it is not covered by bare digits.
+  document.addEventListener(
+    "scroll",
+    function (e) {
+      var node = e.target,
+        main = document.querySelector("main");
+      if (!main || !node || node.nodeType !== 1 || !main.contains(node)) return;
+      document.body.classList.toggle("fork-clock-over", node.scrollTop > 40);
+    },
+    true,
+  );
+  window.addEventListener("hashchange", function () {
+    document.body.classList.remove("fork-clock-over");
+  });
+
   // Up and down on Home land on the card at the left of the other row (its first card unless
   // that row was moved), not on the card straight above or below.
   window.addEventListener(
