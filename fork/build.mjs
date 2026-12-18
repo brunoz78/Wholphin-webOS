@@ -67,10 +67,11 @@ if (!html.includes(hook) || !html.includes(appHook)) throw new Error("index.html
 html = html
   .replace(hook, '<script src="i18n-data.js"></script>\n    <script src="i18n.js"></script>\n    ' + hook)
   // PGS subtitles and AV1 hook into WholphinCore, so they load after core.js and before app.js.
+  // continue.js too: the app asks it for the date limit of "Continue watching" on its first request.
   .replace(
     appHook,
-    '<script src="pgs.js"></script>\n    <script src="codecs.js"></script>\n    <script src="login.js"></script>\n    <script src="navicons.js"></script>\n    ' + appHook +
-      '\n    <script src="stats.js"></script>\n    <script src="startinfo.js"></script>\n    <script src="dialog.js"></script>\n    <script src="nav.js"></script>\n    <script src="extras.js"></script>\n    <script src="exit.js"></script>\n    <script src="overview.js"></script>\n    <script src="filmography.js"></script>\n    <script src="plex.js"></script>\n    <script src="continue.js"></script>\n    <script src="scroll.js"></script>\n    <script src="trailer.js"></script>\n    <script src="upcoming.js"></script>',
+    '<script src="pgs.js"></script>\n    <script src="codecs.js"></script>\n    <script src="login.js"></script>\n    <script src="navicons.js"></script>\n    <script src="continue.js"></script>\n    ' + appHook +
+      '\n    <script src="stats.js"></script>\n    <script src="startinfo.js"></script>\n    <script src="dialog.js"></script>\n    <script src="nav.js"></script>\n    <script src="extras.js"></script>\n    <script src="exit.js"></script>\n    <script src="overview.js"></script>\n    <script src="filmography.js"></script>\n    <script src="plex.js"></script>\n    <script src="scroll.js"></script>\n    <script src="trailer.js"></script>\n    <script src="upcoming.js"></script>',
   )
   // Theme music must exist before the app opens its first page.
   .replace(
