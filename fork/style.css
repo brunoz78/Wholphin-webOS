@@ -719,3 +719,15 @@ body.fork-clock-over #wall-clock {
 }
 .fork-list-view #library-items .card-title,
 .fork-list-view #library-items .card-subtitle { text-align: left; }
+/* In the narrower options panels the close button is a cross, so the heading has room. */
+#library-options .menu-close {
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  font-size: 0;
+}
+#library-options .menu-close::before {
+  content: "\2715";
+  font-size: 26px;
+}
+#library-options h2 { margin-right: 70px; }
