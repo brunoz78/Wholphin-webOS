@@ -583,7 +583,8 @@ main.home-page #home-rows .rail > * {
 
 /* Rows other than Home end with room for the focus frame of their last card: older Chromium
    (webOS) leaves out a scrolling row's right padding, so the frame was cut. */
-main:not(.home-page) .rail::after {
+main:not(.home-page) .rail::after,
+.cast-row::after {
   content: "";
   flex: 0 0 24px;
 }
