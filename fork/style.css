@@ -428,7 +428,7 @@
 
 /* Season view: the chosen episode keeps a frame while the focus is on the buttons; the watched
    tick sits next to the episode number (fork/build.mjs). */
-.episode-browser-rail .card.fork-current:not(:focus) { box-shadow: 0 0 0 7px #ffc940; }
+.episode-browser-rail .card.fork-current:not(:focus) .art { box-shadow: 0 0 0 7px #ffc940; }
 .art .fork-corner { position: absolute; top: 10px; right: 10px; display: flex; align-items: center; }
 .art .fork-corner .watched-badge,
 .art .fork-corner .episode-badge { position: static; top: auto; left: auto; right: auto; }
@@ -598,4 +598,91 @@ main:not(.home-page) .rail::after,
 }
 body.fork-clock-over #wall-clock {
   background-color: rgba(18, 15, 28, 0.85);
+}
+
+/* Cards as in Plex: the frame goes around the picture only, the chosen picture grows a little,
+   title and year sit centred right below it. The list view of a library keeps its own layout. */
+.card:focus {
+  box-shadow: none;
+}
+.card .art {
+  transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
+}
+.card:focus .art {
+  box-shadow: 0 0 0 4px #a779ff;
+  transform: scale(1.06);
+}
+.card-title,
+.card-subtitle {
+  text-align: center;
+}
+.card-title {
+  padding-top: 14px;
+}
+.card-subtitle {
+  padding-top: 0;
+}
+.fork-list-view #library-items .card:focus {
+  box-shadow: 0 0 0 4px #a779ff;
+}
+.fork-list-view #library-items .card:focus .art {
+  box-shadow: none;
+  transform: none;
+}
+
+/* Sorting as in Plex: field name with an arrow (fork/build.mjs sets data-fork-dir). */
+[data-fork-dir="asc"]::after {
+  content: " \2193";
+}
+[data-fork-dir="desc"]::after {
+  content: " \2191";
+}
+/* In the sort list the arrow takes the place of the tick. */
+#library-options button[aria-pressed="true"][data-fork-dir]::after {
+  background: none;
+  filter: none;
+  width: auto;
+  height: auto;
+  margin-top: -0.6em;
+  line-height: 1.2em;
+  font-size: 28px;
+}
+#library-options button[aria-pressed="true"][data-fork-dir="asc"]::after {
+  content: "\2193";
+}
+#library-options button[aria-pressed="true"][data-fork-dir="desc"]::after {
+  content: "\2191";
+}
+
+/* «Show» as a symbol, as in Plex: eye = all, crossed-out eye = unwatched, tick = watched.
+   The text stays for screen readers and the translation, only hidden. */
+#library-watched[data-fork-show] {
+  position: relative;
+  align-self: stretch;
+  width: 64px;
+  min-width: 64px;
+  padding: 0;
+  font-size: 0;
+}
+#library-watched[data-fork-show]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  margin: auto;
+  width: 30px;
+  height: 30px;
+  background: url("icons/visibility.svg") center / contain no-repeat;
+  filter: invert(1);
+}
+#library-watched[data-fork-show="unwatched"]::before {
+  background-image: url("icons/visibility_off.svg");
+}
+#library-watched[data-fork-show="watched"]::before {
+  background-image: url("icons/check.svg");
+}
+#library-watched[data-fork-show]:focus::before {
+  filter: none;
 }

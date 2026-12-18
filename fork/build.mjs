@@ -297,6 +297,60 @@ await patch(
   "Reason text of the retry",
 );
 
+// Sorting as in Plex: the list names each field once (Title, Release date, Date added); the
+// chosen one carries an arrow (down = ascending, up = descending) and choosing it again turns
+// the direction round. The toolbar button shows the field with its arrow (fork/style.css).
+await patch(
+  "app.js",
+  '        ["episode-desc", "Episode number (last to first)"],\n      );\n',
+  '        ["episode-desc", "Episode number (last to first)"],\n      );\n' +
+    '    var forkSortFields = { title: ["Title", "asc"], release: ["Release date", "desc"], added: ["Date added", "desc"], episode: ["Episode number", "asc"] };\n' +
+    '    function forkSortNow() {\n' +
+    '      return String(state.options.sort || sortOptions[0][0]).split("-");\n' +
+    '    }\n' +
+    '    function forkSortChoices() {\n' +
+    '      var now = forkSortNow(), seen = {};\n' +
+    '      return sortOptions.filter(function (entry) {\n' +
+    '        var field = entry[0].split("-")[0];\n' +
+    '        if (seen[field]) return false;\n' +
+    '        return (seen[field] = true);\n' +
+    '      }).map(function (entry) {\n' +
+    '        var field = entry[0].split("-")[0], info = forkSortFields[field] || [entry[1], "asc"];\n' +
+    '        if (field === now[0]) return [field + "-" + (now[1] === "asc" ? "desc" : "asc"), info[0], now[1]];\n' +
+    '        return [field + "-" + info[1], info[0]];\n' +
+    '      });\n' +
+    '    }\n',
+  "Sort fields with direction",
+);
+await patch(
+  "app.js",
+  '      if (kind === "sort") choices = sortOptions;',
+  '      if (kind === "sort") choices = forkSortChoices();',
+  "Sort dialog lists each field once",
+);
+await patch(
+  "app.js",
+  '        option.setAttribute(\n          "aria-pressed",\n          String(state.options[kind] === choice[0]),\n        );\n',
+  '        option.setAttribute(\n          "aria-pressed",\n          String(state.options[kind] === choice[0] || !!choice[2]),\n        );\n' +
+    '        if (choice[2]) option.dataset.forkDir = choice[2];\n',
+  "Arrow on the chosen sort field",
+);
+await patch(
+  "app.js",
+  '          ? (sortOptions.find(function (entry) {\n              return entry[0] === state.options.sort;\n            }) || sortOptions[0])[1]\n',
+  '          ? (forkSortFields[forkSortNow()[0]] || [sortOptions[0][1]])[0]\n',
+  "Sort button names the field only",
+);
+await patch(
+  "app.js",
+  '      ).id = "library-" + kind;\n    });\n',
+  '      ).id = "library-" + kind;\n' +
+    '      if (kind === "sort") toolbar.lastElementChild.dataset.forkDir = forkSortNow()[1];\n' +
+    '      if (kind === "watched") toolbar.lastElementChild.dataset.forkShow = state.options.watched || "all";\n' +
+    '    });\n',
+  "Arrow on the sort button",
+);
+
 // Scrolling as in Plex (fork/scroll.js): on Home and in a library the focus no longer jumps the
 // page by the browser's "nearest" rule; the chosen card glides to a fixed place instead.
 await patch(
