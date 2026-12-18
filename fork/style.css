@@ -656,6 +656,7 @@ body.fork-clock-over #wall-clock {
 
 /* «Show» as a symbol, as in Plex: eye = all, crossed-out eye = unwatched, tick = watched.
    The text stays for screen readers and the translation, only hidden. */
+.library-toolbar .fork-refresh,
 #library-watched[data-fork-show] {
   position: relative;
   align-self: stretch;
@@ -664,6 +665,7 @@ body.fork-clock-over #wall-clock {
   padding: 0;
   font-size: 0;
 }
+.library-toolbar .fork-refresh::before,
 #library-watched[data-fork-show]::before {
   content: "";
   position: absolute;
@@ -683,6 +685,7 @@ body.fork-clock-over #wall-clock {
 #library-watched[data-fork-show="watched"]::before {
   background-image: url("icons/check.svg");
 }
+.library-toolbar .fork-refresh:focus::before,
 #library-watched[data-fork-show]:focus::before {
   filter: none;
 }
@@ -692,3 +695,27 @@ body.fork-clock-over #wall-clock {
 #library-options[data-fork-kind="genre"] { width: 480px; }
 #library-options[data-fork-kind="sort"],
 #library-options[data-fork-kind="watched"] { width: 520px; }
+
+/* Grid / list switch as a symbol (fork/extras.js), same size as the «Show» symbol. */
+.library-toolbar .fork-view-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  width: 64px;
+  min-width: 64px;
+  padding: 0;
+}
+.fork-view-toggle svg {
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.library-toolbar .fork-refresh::before {
+  background-image: url("icons/replay.svg");
+}
+.fork-list-view #library-items .card-title,
+.fork-list-view #library-items .card-subtitle { text-align: left; }

@@ -330,6 +330,12 @@ await patch(
 );
 await patch(
   "app.js",
+  '    button(\n      "Refresh library",\n      function () {\n        return change(Object.assign({}, state.options), "sort");\n      },\n      toolbar,\n    );\n',
+  '    button(\n      "Refresh library",\n      function () {\n        return change(Object.assign({}, state.options), "sort");\n      },\n      toolbar,\n    ).classList.add("fork-refresh");\n',
+  "Refresh as a symbol (fork/style.css)",
+);
+await patch(
+  "app.js",
   '      if (kind === "sort") choices = sortOptions;',
   '      if (kind === "sort") choices = forkSortChoices();',
   "Sort dialog lists each field once",
