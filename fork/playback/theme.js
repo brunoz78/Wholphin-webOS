@@ -49,8 +49,26 @@
       } else audio.volume = Math.max(0, Math.min(1, next));
     }, 100);
   }
+  // Themerr stores its theme songs as DASH m4a named .mp3. The LG plays them as they are; the
+  // Fire TV's web view (ExoPlayer underneath) does not, so there the server converts them to a
+  // real MP3. Anywhere else a file that fails is tried once more converted.
+  var fireTv = !!window.EmberAndroid,
+    fallback = null;
+  function converted(url) {
+    return url.replace("/stream?static=true&", "/stream.mp3?AudioCodec=mp3&AudioBitRate=192000&");
+  }
+  audio.addEventListener("error", function () {
+    if (!fallback || !ownerId) return;
+    var next = fallback;
+    fallback = null;
+    audio.src = next;
+    var again = audio.play();
+    if (again && again.catch) again.catch(function () {});
+  });
   function start(url) {
     queued = null;
+    fallback = fireTv ? null : converted(url);
+    if (fireTv) url = converted(url);
     audio.src = url;
     audio.volume = 0;
     var started = audio.play();
@@ -58,6 +76,7 @@
     fadeTo(VOLUME);
   }
   function stop() {
+    fallback = null;
     ownerId = null;
     pending = false;
     queued = null;
