@@ -731,3 +731,6 @@ body.fork-clock-over #wall-clock {
   font-size: 26px;
 }
 #library-options h2 { margin-right: 70px; }
+/* The tabs (Empfohlen, Mediathek, …) stay in place when switching: the library page has 16px
+   padding that the recommended page lacks. */
+main.tv-library-page > .tv-library-tabs { margin-left: -8px; }
