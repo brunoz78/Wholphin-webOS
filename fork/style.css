@@ -686,3 +686,9 @@ body.fork-clock-over #wall-clock {
 #library-watched[data-fork-show]:focus::before {
   filter: none;
 }
+
+/* The options panel is only as wide as its content needs (fork/build.mjs sets data-fork-kind). */
+#library-options[data-fork-kind="year"] { width: 380px; }
+#library-options[data-fork-kind="genre"] { width: 480px; }
+#library-options[data-fork-kind="sort"],
+#library-options[data-fork-kind="watched"] { width: 520px; }

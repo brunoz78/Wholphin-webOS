@@ -324,6 +324,12 @@ await patch(
 );
 await patch(
   "app.js",
+  '      dialog.setAttribute("aria-label", title);\n',
+  '      dialog.setAttribute("aria-label", title);\n      dialog.dataset.forkKind = kind;\n',
+  "Width of the options panel follows its content (fork/style.css)",
+);
+await patch(
+  "app.js",
   '      if (kind === "sort") choices = sortOptions;',
   '      if (kind === "sort") choices = forkSortChoices();',
   "Sort dialog lists each field once",
