@@ -132,9 +132,10 @@ await patch(
 // Collections show their films right below the description: no extra "Browse" step.
 await patch(
   "app.js",
-  '    } else if (item.IsFolder) {\n      button(\n        "Browse " + item.Name,',
-  '    } else if (item.IsFolder && item.Type === "BoxSet") {\n' +
+  '    } else if (item.IsFolder || item.Type === "BoxSet") {\n      button(\n        "Browse " + item.Name,',
+  '    } else if (item.Type === "BoxSet") {\n' +
     '      var boxActions = actions;\n' +
+    '      collectionShuffle(actions, id);\n' +
     '      api("/Users/" + session.user + "/Items", { ParentId: id, Fields: "PrimaryImageAspectRatio,ProductionYear", SortBy: "ProductionYear,SortName", EnableUserData: true })\n' +
     '        .then(function (data) {\n' +
     '          if (!boxActions.isConnected) return;\n' +
@@ -152,7 +153,7 @@ await patch(
     '          if (filmRow.firstChild && (!document.activeElement || document.activeElement === document.body || boxActions.contains(document.activeElement))) { filmRow.firstChild.focus({ preventScroll: true }); main.scrollTop = top; }\n' +
     '        })\n' +
     '        .catch(function () {});\n' +
-    '    } else if (item.IsFolder) {\n      button(\n        "Browse " + item.Name,',
+    '    } else if (item.IsFolder || item.Type === "BoxSet") {\n      button(\n        "Browse " + item.Name,',
   "collection films on its page",
 );
 // Posters load ahead: the observer measured against the window, but pages scroll inside <main>,
@@ -715,7 +716,7 @@ await patch(
 );
 await patch(
   "app.js",
-  '      var title = kind === "intro" ? "Skip intro" : "Skip outro",',
+  '      var title = kind === "intro" ? "Skip intro" : "Skip credits",',
   '      var title = "Skip " + kind,',
   "Setting titles for recaps and previews",
 );
@@ -863,7 +864,7 @@ await patch(
 // The "Collections" row on a movie page opens the same collection page.
 await patch(
   "app.js",
-  "              return listing(collection.Id, collection.Name);",
+  "              return listing(collection.Id, collection.Name, false, null, null, null, true);",
   "              return forkCollection(collection);",
   "Collection row of a movie opens the collection page",
 );
@@ -982,15 +983,7 @@ await patch(
   "Collection cards without Filmreihe",
 );
 
-// Player options: the queue switch (fork/extras.js) hides the "Queue" button; moving the focus
-// must skip hidden buttons, or with no chapters it lands on the hidden one and gets stuck.
-for (const [from, why] of [
-  ['      var first = tools.querySelector("button:not(:disabled)");', "opening"],
-  ['          tools.querySelector("button:not(:disabled)").focus();', "down from the controls"],
-  ['members = Array.prototype.slice.call(group.querySelectorAll("button:not(:disabled)"))', "left/right"],
-  ['var nextMembers = nextGroup.querySelectorAll("button:not(:disabled)");', "up/down"],
-])
-  await patch("app.js", from, from.replace('"button:not(:disabled)"', '"button:not(:disabled):not([hidden])"'), `Player options skip hidden buttons (${why})`);
+// Player options skip hidden buttons: done by the original since 0.2.119.
 
 // Voice search: "Spiele …" (or "Spiel …", "Abspielen …") plays the title, as "Play …" does.
 await patch(
@@ -1003,9 +996,9 @@ await patch(
 // The app's cards and home preview for fork rows such as "Coming soon" (fork/upcoming.js).
 await patch(
   "app.js",
-  "  function previewItem(item) {",
+  "  function previewItem(item, card) {",
   "  window.WholphinUi = { cards: cards, previewItem: previewItem, setBackdrop: setBackdrop, api: api, user: function () { return session && session.user; } };\n" +
-    "  function previewItem(item) {",
+    "  function previewItem(item, card) {",
   "Cards for fork rows",
 );
 
