@@ -54,6 +54,33 @@
   // real MP3. Anywhere else a file that fails is tried once more converted.
   var fireTv = !!window.EmberAndroid,
     fallback = null;
+  // The Fire TV's web view may only play media elements that are part of the page.
+  audio.style.display = "none";
+  if (document.body) document.body.appendChild(audio);
+  else document.addEventListener("DOMContentLoaded", function () { document.body.appendChild(audio); });
+
+  // Temporary diagnosis for the Fire TV (no web console there): what the audio element did in
+  // the first 12 s, sent once per page to the server's client log.
+  var diag = [];
+  function note(what) {
+    if (fireTv) diag.push(Math.round(performance.now()) + " " + what + " rs=" + audio.readyState + " ns=" + audio.networkState + " p=" + audio.paused + " v=" + audio.volume.toFixed(2) + " t=" + audio.currentTime.toFixed(1));
+  }
+  ["loadstart", "loadedmetadata", "canplay", "playing", "pause", "stalled", "suspend", "waiting", "ended", "error"].forEach(function (name) {
+    audio.addEventListener(name, function () {
+      note(name + (name === "error" && audio.error ? " code=" + audio.error.code + " " + (audio.error.message || "") : ""));
+    });
+  });
+  function sendDiag() {
+    var s = session();
+    if (!fireTv || !s || !diag.length) return;
+    var body = "theme " + (audio.currentSrc || audio.src || "").replace(/api_key=[^&]*/, "api_key=…") + "\n" + diag.join("\n");
+    diag = [];
+    fetch(s.server + "/ClientLog/Document", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain", Authorization: 'MediaBrowser Client="Wholphin", Device="Fire TV", DeviceId="theme-diag", Version="fork", Token="' + s.token + '"' },
+      body: body,
+    }).catch(function () {});
+  }
   function converted(url) {
     return url.replace("/stream?static=true&", "/stream.mp3?AudioCodec=mp3&AudioBitRate=192000&");
   }
@@ -71,8 +98,17 @@
     if (fireTv) url = converted(url);
     audio.src = url;
     audio.volume = 0;
+    note("start");
     var started = audio.play();
-    if (started && started.catch) started.catch(function () {});
+    if (started && started.then)
+      started.then(
+        function () {
+          note("play ok");
+        },
+        function (e) {
+          note("play rejected " + (e && e.name) + " " + (e && e.message));
+        },
+      );
     fadeTo(VOLUME);
   }
   function stop() {
@@ -114,6 +150,9 @@
         var song = (data.Items || [])[0];
         if (ownerId !== id) return;
         pending = false;
+        diag = [];
+        note("lookup song=" + !!song + " detail=" + onDetailPage() + " player=" + playerShown());
+        if (fireTv) setTimeout(sendDiag, 12000);
         if (!song) return;
         var url = s.server + "/Audio/" + encodeURIComponent(song.Id) + "/stream?static=true&api_key=" + encodeURIComponent(s.token);
         // The series page reports its item before it is built: start once it is shown.
