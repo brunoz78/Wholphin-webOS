@@ -219,6 +219,68 @@ const java = "app/src/main/java/tv/ember/jellyfin/";
 await edit(java + "MainActivity.java", [
   ['"Say a title, or say Play followed by a title"', '"Sag einen Titel oder «Spiele» und einen Titel"'],
 ]);
+// Theme music (fork/playback/theme.js) plays through Android's own MediaPlayer: the web view's
+// player refuses the theme files, and Web Audio crashes its renderer.
+await edit(java + "MainActivity.java", [
+  [
+    "        @JavascriptInterface public String appVersion() { return BuildConfig.VERSION_NAME; }",
+    "        @JavascriptInterface public String appVersion() { return BuildConfig.VERSION_NAME; }\n" +
+      "        private android.media.MediaPlayer themePlayer;\n" +
+      "        private float themeVolume;\n" +
+      "        private int themeToken;\n" +
+      "        @JavascriptInterface public void themePlay(String url, double volume) { runOnUiThread(() -> startTheme(url, (float) volume)); }\n" +
+      "        @JavascriptInterface public void themeStop() { runOnUiThread(() -> fadeTheme(0f, true)); }\n" +
+      "        @JavascriptInterface public void themePause(boolean pause) {\n" +
+      "            runOnUiThread(() -> {\n" +
+      "                if (themePlayer == null) return;\n" +
+      "                try { if (pause) themePlayer.pause(); else themePlayer.start(); } catch (Exception ignored) {}\n" +
+      "            });\n" +
+      "        }\n" +
+      "        private void startTheme(String url, float target) {\n" +
+      "            releaseTheme();\n" +
+      "            final int token = ++themeToken;\n" +
+      "            try {\n" +
+      "                android.media.MediaPlayer mp = new android.media.MediaPlayer();\n" +
+      "                themePlayer = mp;\n" +
+      "                mp.setAudioAttributes(new android.media.AudioAttributes.Builder()\n" +
+      "                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)\n" +
+      "                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build());\n" +
+      "                mp.setDataSource(url);\n" +
+      "                mp.setVolume(0f, 0f);\n" +
+      "                mp.setOnPreparedListener(p -> {\n" +
+      "                    if (token != themeToken) return;\n" +
+      "                    themeVolume = 0f;\n" +
+      "                    p.start();\n" +
+      "                    fadeTheme(target, false);\n" +
+      "                });\n" +
+      "                mp.setOnCompletionListener(p -> { if (token == themeToken) releaseTheme(); });\n" +
+      "                mp.setOnErrorListener((p, what, extra) -> { if (token == themeToken) releaseTheme(); return true; });\n" +
+      "                mp.prepareAsync();\n" +
+      "            } catch (Exception e) { releaseTheme(); }\n" +
+      "        }\n" +
+      "        private void fadeTheme(float target, boolean thenRelease) {\n" +
+      "            if (themePlayer == null) return;\n" +
+      "            final int token = themeToken;\n" +
+      "            web.post(new Runnable() {\n" +
+      "                @Override public void run() {\n" +
+      "                    if (token != themeToken || themePlayer == null) return;\n" +
+      "                    float step = target > themeVolume ? 0.02f : -0.03f, next = themeVolume + step;\n" +
+      "                    boolean done = step > 0 ? next >= target : next <= target;\n" +
+      "                    themeVolume = done ? target : next;\n" +
+      "                    try { themePlayer.setVolume(themeVolume, themeVolume); } catch (Exception ignored) {}\n" +
+      "                    if (!done) web.postDelayed(this, 100);\n" +
+      "                    else if (thenRelease) releaseTheme();\n" +
+      "                }\n" +
+      "            });\n" +
+      "        }\n" +
+      "        private void releaseTheme() {\n" +
+      "            themeToken++;\n" +
+      "            if (themePlayer == null) return;\n" +
+      "            try { themePlayer.release(); } catch (Exception ignored) {}\n" +
+      "            themePlayer = null;\n" +
+      "        }",
+  ],
+]);
 // AV1 10-bit: the original only looked for it from Android 10 on, the Fire TV 4K Max runs
 // Android 9 with a 10-bit AV1 decoder. The profile numbers are the same on Android 9.
 await edit(java + "PlaybackCapabilities.java", [

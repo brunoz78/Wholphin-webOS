@@ -50,16 +50,14 @@
     }, 100);
   }
   // Themerr stores its theme songs as DASH m4a named .mp3. The LG plays them as they are. The
-  // Fire TV's web view hands media elements to its own player, which refuses them and even the
-  // server's MP3 stream («Format error»); there the file is loaded whole and played through Web
-  // Audio instead. Anywhere else a file that fails is tried once more as a converted MP3.
-  var fireTv = !!window.EmberAndroid,
-    fallback = null,
-    ctx = null,
-    gain = null,
-    source = null,
-    loading = 0, // counts Web Audio loads, so a stale one does not start
-    webBusy = false; // a Web Audio load is under way
+  // Fire TV's web view refuses them (and the server's MP3 stream), and Web Audio crashes it:
+  // there the app's Android side plays the converted MP3 (fork/firetv.mjs, themePlay). Anywhere
+  // else a file that fails is tried once more converted.
+  var bridge = window.EmberAndroid,
+    nativeTheme = !!bridge && typeof bridge.themePlay === "function",
+    fireTv = !!bridge,
+    nativeOn = false,
+    fallback = null;
   function converted(url) {
     return url.replace("/stream?static=true&", "/stream.mp3?AudioCodec=mp3&AudioBitRate=192000&");
   }
@@ -71,74 +69,18 @@
     var again = audio.play();
     if (again && again.catch) again.catch(function () {});
   });
-  function webPlaying() {
-    return !!source && !!ctx && ctx.state !== "closed";
-  }
-  function webStop() {
-    loading++;
-    webBusy = false;
-    if (!source) return;
-    var old = source,
-      now = ctx.currentTime;
-    source = null;
-    gain.gain.cancelScheduledValues(now);
-    gain.gain.setValueAtTime(gain.gain.value, now);
-    gain.gain.linearRampToValueAtTime(0, now + 0.8);
-    try {
-      old.stop(now + 0.85);
-    } catch (_) {}
-  }
-  function webStart(url) {
-    var s = session(),
-      mine = ++loading;
-    if (!s) return;
-    webBusy = true;
-    try {
-      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-    } catch (_) {
-      return;
-    }
-    if (!gain) {
-      gain = ctx.createGain();
-      gain.connect(ctx.destination);
-    }
-    fetch(converted(url).replace(/&?api_key=[^&]*/, ""), {
-      headers: { Authorization: 'MediaBrowser Client="Wholphin", Device="Fire TV", DeviceId="' + (localStorage.getItem("wholphin-device") || "") + '", Version="fork", Token="' + s.token + '"' },
-      credentials: "omit",
-    })
-      .then(function (r) {
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        return r.arrayBuffer();
-      })
-      .then(function (data) {
-        return new Promise(function (resolve, reject) {
-          ctx.decodeAudioData(data, resolve, reject);
-        });
-      })
-      .then(function (buffer) {
-        if (mine === loading) webBusy = false;
-        if (mine !== loading || !ownerId || !onDetailPage()) return;
-        if (ctx.state === "suspended" && ctx.resume) ctx.resume();
-        var node = ctx.createBufferSource(),
-          now = ctx.currentTime;
-        node.buffer = buffer;
-        node.connect(gain);
-        node.onended = function () {
-          if (source === node) source = null;
-        };
-        gain.gain.cancelScheduledValues(now);
-        gain.gain.setValueAtTime(0, now);
-        gain.gain.linearRampToValueAtTime(VOLUME, now + 1.5);
-        node.start(now);
-        source = node;
-      })
-      .catch(function () {
-        if (mine === loading) webBusy = false;
-      });
-  }
   function start(url) {
     queued = null;
-    if (fireTv) return webStart(url);
+    if (fireTv) {
+      if (!nativeTheme) return;
+      nativeOn = true;
+      try {
+        bridge.themePlay(converted(url), VOLUME);
+      } catch (_) {
+        nativeOn = false;
+      }
+      return;
+    }
     fallback = converted(url);
     audio.src = url;
     audio.volume = 0;
@@ -152,7 +94,15 @@
     pending = false;
     queued = null;
     clearTimeout(leaveTimer);
-    if (fireTv) return webStop();
+    if (fireTv) {
+      if (nativeOn) {
+        nativeOn = false;
+        try {
+          bridge.themeStop();
+        } catch (_) {}
+      }
+      return;
+    }
     if (audio.paused) return;
     fadeTo(0, function () {
       audio.pause();
@@ -168,7 +118,7 @@
     if (!id || (item.Type !== "Movie" && item.Type !== "Series" && item.Type !== "Season" && item.Type !== "Episode"))
       return stop();
     // Same movie or series: keep playing. A theme that ended or failed starts again.
-    if (id === ownerId && (pending || (fireTv ? webBusy || webPlaying() : !audio.paused))) return;
+    if (id === ownerId && (pending || (fireTv ? nativeOn : !audio.paused))) return;
     stop();
     ownerId = id;
     var s = session();
@@ -265,8 +215,8 @@
   var pausedForTrailer = false;
   window.WholphinTheme.pause = function () {
     if (fireTv) {
-      pausedForTrailer = webPlaying() && ctx.state === "running";
-      if (pausedForTrailer) ctx.suspend();
+      pausedForTrailer = nativeOn;
+      if (nativeOn) bridge.themePause(true);
       return;
     }
     pausedForTrailer = !audio.paused;
@@ -276,7 +226,7 @@
     if (!pausedForTrailer) return;
     pausedForTrailer = false;
     if (fireTv) {
-      if (ctx) ctx.resume();
+      if (nativeOn) bridge.themePause(false);
       return;
     }
     var p = audio.play();
