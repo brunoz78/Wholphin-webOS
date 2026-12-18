@@ -124,7 +124,12 @@ jobs:
           FORK_RELEASE: ${{ steps.build.outputs.tag }}
           KEYSTORE_B64: ${{ secrets.WHOLPHIN_KEYSTORE_B64 }}
           WHOLPHIN_KEYSTORE_PASSWORD: ${{ secrets.WHOLPHIN_KEYSTORE_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          # The mpv library lives in the release "mpv-0.2.4" of this repository;
+          # Gradle checks its SHA-256 before building.
+          gh release download mpv-0.2.4 --repo "$GITHUB_REPOSITORY" -p wholphin-mpv-release.aar -D "$RUNNER_TEMP" --clobber
+          export EMBER_MPV_AAR="$RUNNER_TEMP/wholphin-mpv-release.aar"
           # With the signing key (secrets) every release installs over the previous one;
           # without it a debug APK is built for testing.
           if [ -n "$KEYSTORE_B64" ]; then
