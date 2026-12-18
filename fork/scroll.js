@@ -71,7 +71,8 @@
   // room for the focus frame (the browser's own scrolling stopped at the edge and cut the frame).
   function otherRail(node) {
     var main = document.getElementById("main");
-    return main && main.contains(node) && !homeRail(node) && node.closest(".rail");
+    // The cast row: Chromium 79 did not scroll it for a card half outside (scrollIntoView did nothing).
+    return main && main.contains(node) && !homeRail(node) && node.closest(".rail, .cast-row");
   }
   function handles(node) {
     return !!(node && (homeRail(node) || libraryGrid(node) || otherRail(node)));
