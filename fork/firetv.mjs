@@ -237,6 +237,18 @@ const java = "app/src/main/java/tv/ember/jellyfin/";
 await edit(java + "MainActivity.java", [
   ['"Say a title, or say Play followed by a title"', '"Sag einen Titel oder «Spiele» und einen Titel"'],
 ]);
+// Side-loaded subtitle files: Media3 puts the source number in front of their track id ("1:ember-
+// external-3"), so the exact comparison never found them and playback fell back to compatibility.
+await edit(java + "MainActivity.java", [
+  [
+    '                boolean externalTrack = trackId != null && trackId.startsWith("ember-external-");',
+    '                boolean externalTrack = trackId != null && trackId.contains("ember-external-");',
+  ],
+  [
+    '                boolean chosenText = externalSubtitle >= 0 ? ("ember-external-" + externalSubtitle).equals(trackId)',
+    '                boolean chosenText = externalSubtitle >= 0 ? trackId != null && (trackId.equals("ember-external-" + externalSubtitle) || trackId.endsWith(":ember-external-" + externalSubtitle))',
+  ],
+]);
 // Theme music (fork/playback/theme.js) plays through Android's own MediaPlayer: the web view's
 // player refuses the theme files, and Web Audio crashes its renderer.
 await edit(java + "MainActivity.java", [
