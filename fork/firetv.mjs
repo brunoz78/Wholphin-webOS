@@ -110,6 +110,24 @@ for (const f of platformFiles) await fs.copyFile(path.join(root, "platforms/fire
       "      Number(video.DvProfile) === 8 && Number(video.DvBlSignalCompatibilityId) === 1;",
       "      Number(video.DvProfile) === (codec === \"av1\" ? 10 : 8) && Number(video.DvBlSignalCompatibilityId) === 1;",
     ],
+    // When the server remuxes or converts (e.g. DTS audio → AC-3), it drops text subtitles from the
+    // MPEG-TS stream and the player got no subtitle track at all. The selected text track now goes
+    // to the player as a side file that Jellyfin extracts from the video.
+    [
+      '    if (!nativeMode || selected.method !== "DirectPlay") return result;',
+      "    if (!nativeMode) return result;\n" +
+        '    if (selected.method !== "DirectPlay") {\n' +
+        "      var chosen = !cues && subtitleIndex >= 0 && metadata && context ? subtitle(metadata, subtitleIndex) : null,\n" +
+        "        codec = chosen && String(chosen.Codec).toLowerCase(),\n" +
+        '        file = chosen && (sidecar[codec] || (codec === "mov_text" ? sidecar.srt : null));\n' +
+        "      if (file) {\n" +
+        '        result.external = [{ index: chosen.Index, mime: file[1], language: chosen.Language || "und",\n' +
+        '          url: context.server + "/Videos/" + encodeURIComponent(context.itemId) + "/" + encodeURIComponent(metadata.Id) + "/Subtitles/" + chosen.Index + "/Stream." + file[0] + "?api_key=" + encodeURIComponent(context.token) }];\n' +
+        "        result.externalIndex = chosen.Index;\n" +
+        "      }\n" +
+        "      return result;\n" +
+        "    }",
+    ],
     [
       '      if (v.codec === "hevc" && v.bitDepth >= 10 && hdr10Fallback(metadata, caps) && ranges.indexOf(metadata.VideoRangeType) < 0)',
       '      if (v.bitDepth >= 10 && hdr10Fallback(metadata, caps) && v.codec === String(metadata.Codec).toLowerCase() && ranges.indexOf(metadata.VideoRangeType) < 0)',
