@@ -249,6 +249,17 @@ await edit(java + "MainActivity.java", [
     '                boolean chosenText = externalSubtitle >= 0 ? trackId != null && (trackId.equals("ember-external-" + externalSubtitle) || trackId.endsWith(":ember-external-" + externalSubtitle))',
   ],
 ]);
+// Text subtitles: without a style of its own the player took the system caption style (white on a
+// black box). White text with a black outline and no box, as Plex shows them.
+await edit(java + "MainActivity.java", [
+  [
+    "            video.getSubtitleView().addView(assView, new FrameLayout.LayoutParams(-1, -1));",
+    "            video.getSubtitleView().addView(assView, new FrameLayout.LayoutParams(-1, -1));\n" +
+      "            video.getSubtitleView().setStyle(new androidx.media3.ui.CaptionStyleCompat(android.graphics.Color.WHITE,\n" +
+      "                android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT,\n" +
+      "                androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE, android.graphics.Color.BLACK, null));",
+  ],
+]);
 // Theme music (fork/playback/theme.js) plays through Android's own MediaPlayer: the web view's
 // player refuses the theme files, and Web Audio crashes its renderer.
 await edit(java + "MainActivity.java", [
