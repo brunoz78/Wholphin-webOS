@@ -11,6 +11,10 @@ on:
         description: "Release auch ohne Änderungen veröffentlichen"
         type: boolean
         default: false
+      test_build:
+        description: "Nur bauen: Pakete als Artefakt, kein Release"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -130,6 +134,9 @@ jobs:
           # Gradle checks its SHA-256 before building.
           gh release download mpv-0.2.4 --repo "$GITHUB_REPOSITORY" -p wholphin-mpv-release.aar -D "$RUNNER_TEMP" --clobber
           export EMBER_MPV_AAR="$RUNNER_TEMP/wholphin-mpv-release.aar"
+          # Audio decoder for DTS/TrueHD (.github/workflows/ffmpeg-decoder.yml), checked by fork/firetv.mjs.
+          gh release download media3-ffmpeg-1.11.1 --repo "$GITHUB_REPOSITORY" -p media3-ffmpeg-audio.aar -D "$RUNNER_TEMP" --clobber
+          export WHOLPHIN_FFMPEG_AAR="$RUNNER_TEMP/media3-ffmpeg-audio.aar"
           # With the signing key (secrets) every release installs over the previous one;
           # without it a debug APK is built for testing.
           if [ -n "$KEYSTORE_B64" ]; then
@@ -154,8 +161,17 @@ jobs:
             exit 1
           fi
 
+      - name: Test packages
+        if: inputs.test_build
+        uses: actions/upload-artifact@v4
+        with:
+          name: wholphin-test
+          path: dist/wholphin-firetv-*.apk
+          retention-days: 7
+
       - name: Decide on a release
         id: decide
+        if: ${{ !inputs.test_build }}
         run: |
           LAST=$(git describe --tags --abbrev=0 --match 'v*.post*' 2>/dev/null || echo "")
           if [ -z "$LAST" ] || [ -n "$(git log --oneline "$LAST"..HEAD)" ] || [ "${{ inputs.force_release }}" = "true" ]; then

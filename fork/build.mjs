@@ -410,6 +410,22 @@ await patch(
 // Episodes are shown as their series, once: such watchlists list every single episode.
 // The playlist "Watchlist" and the playlists library are called "Merkliste", as in Plex, and
 // the library opens its only playlist directly.
+// Fire TV and Google TV: switch for the app's own DTS/TrueHD decoder (fork/firetv.mjs).
+await patch(
+  "app.js",
+  '    if (P.hdrOptions) row(device, "HDR formats"',
+  '    if (P.hdrOptions && (P.playbackDiagnostics().softwareAudio || []).length) row(device, "DTS and TrueHD audio", function () {\n' +
+    '      return localStorage.getItem("wholphin-fork-audio-decoder") === "off" ? "Convert to Dolby Digital (server)" : "Decode in the app";\n' +
+    '    }, "Decoding in the app plays the original file with all subtitles. Choose conversion if a soundbar or receiver should get surround sound as Dolby Digital. Applies to the next video.", function (control) {\n' +
+    '      settingChoices("DTS and TrueHD audio", [["on", "Decode in the app"], ["off", "Convert to Dolby Digital (server)"]], localStorage.getItem("wholphin-fork-audio-decoder") === "off" ? "off" : "on", function (value) {\n' +
+    '        if (value === "off") localStorage.setItem("wholphin-fork-audio-decoder", "off");\n' +
+    '        else localStorage.removeItem("wholphin-fork-audio-decoder");\n' +
+    '        control.refreshSetting();\n' +
+    '      }, control);\n' +
+    '    });\n' +
+    '    if (P.hdrOptions) row(device, "HDR formats"',
+  "DTS decoder setting",
+);
 await patch(
   "app.js",
   "  async function seasonsPage(seriesId) {",

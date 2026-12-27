@@ -6,6 +6,7 @@
 //   node fork/firetv.mjs --package                          also the APK (needs JDK 17 + Android SDK)
 // Signing: WHOLPHIN_KEYSTORE (PKCS12 file) and WHOLPHIN_KEYSTORE_PASSWORD give a release APK that
 // installs over the previous one; without them a debug APK is built.
+import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -128,6 +129,24 @@ for (const f of platformFiles) await fs.copyFile(path.join(root, "platforms/fire
         "      return result;\n" +
         "    }",
     ],
+    // DTS and TrueHD: no Android TV decodes them itself, so the server converted the audio (and
+    // PGS subtitles got lost). The app brings its own decoder (FFmpeg extension of Media3); it can
+    // be switched off under Settings → Device, e.g. for a soundbar that takes surround only as Dolby.
+    [
+      "    result.blockedRanges = blocked;",
+      "    var ownAudio = caps.softwareAudio || [];\n" +
+        '    try { if (localStorage.getItem("wholphin-fork-audio-decoder") === "off") ownAudio = []; } catch (_) {}\n' +
+        "    if (ownAudio.length) {\n" +
+        "      result.audio = (caps.audio || []).concat(ownAudio.filter(function (codec) { return (caps.audio || []).indexOf(codec) < 0; }));\n" +
+        "      result.audioChannels = Object.assign({}, caps.audioChannels);\n" +
+        "      ownAudio.forEach(function (codec) { result.audioChannels[codec] = 8; });\n" +
+        "    }\n" +
+        "    result.blockedRanges = blocked;",
+    ],
+    [
+      '["aac", "mp3", "flac", "opus", "vorbis", "ac3", "eac3"].indexOf(a) >= 0; }),',
+      '["aac", "mp3", "flac", "opus", "vorbis", "ac3", "eac3", "dts", "truehd"].indexOf(a) >= 0; }),',
+    ],
     [
       '      if (v.codec === "hevc" && v.bitDepth >= 10 && hdr10Fallback(metadata, caps) && ranges.indexOf(metadata.VideoRangeType) < 0)',
       '      if (v.bitDepth >= 10 && hdr10Fallback(metadata, caps) && v.codec === String(metadata.Codec).toLowerCase() && ranges.indexOf(metadata.VideoRangeType) < 0)',
@@ -219,6 +238,17 @@ await edit("app/build.gradle", [
       "    compileOptions {",
   ],
 ]);
+// Audio decoder for DTS and TrueHD, built by .github/workflows/ffmpeg-decoder.yml for exactly the
+// Media3 version of the original; a new version there needs a new build of the decoder.
+const FFMPEG_MEDIA3 = "1.11.1",
+  FFMPEG_SHA256 = "61b69db10b47a955b0244bc87c1cea809fb7c9e4f16661840af994c8bb5918b5";
+await edit("app/build.gradle", [
+  [
+    `    implementation 'androidx.media3:media3-exoplayer:${FFMPEG_MEDIA3}'\n`,
+    `    implementation 'androidx.media3:media3-exoplayer:${FFMPEG_MEDIA3}'\n` +
+      "    implementation files('libs/media3-ffmpeg-audio.aar')\n",
+  ],
+]);
 // The launcher keeps a tile's picture per launcher entry: a new picture needs a new entry name.
 // Fire OS 6 shows a sideloaded app's banner squeezed into a square on a grey tile: the banner is
 // therefore square too (dolphin with the name below). The picture is made once at installation;
@@ -258,6 +288,26 @@ await edit(java + "MainActivity.java", [
       "            video.getSubtitleView().setStyle(new androidx.media3.ui.CaptionStyleCompat(android.graphics.Color.WHITE,\n" +
       "                android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT,\n" +
       "                androidx.media3.ui.CaptionStyleCompat.EDGE_TYPE_OUTLINE, android.graphics.Color.BLACK, null));",
+  ],
+]);
+// The own audio decoder comes after the device's decoders: it only plays what they cannot.
+await edit(java + "MainActivity.java", [
+  [
+    "            renderers.setEnableDecoderFallback(true);",
+    "            renderers.setEnableDecoderFallback(true);\n" +
+      "            renderers.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON);",
+  ],
+]);
+await edit(java + "PlaybackCapabilities.java", [
+  [
+    '            result.put("videos", videoCache)',
+    "            JSONArray softwareAudio = new JSONArray();\n" +
+      "            try {\n" +
+      '                if (androidx.media3.decoder.ffmpeg.FfmpegLibrary.supportsFormat("audio/vnd.dts")) softwareAudio.put("dts");\n' +
+      '                if (androidx.media3.decoder.ffmpeg.FfmpegLibrary.supportsFormat("audio/true-hd")) softwareAudio.put("truehd");\n' +
+      "            } catch (LinkageError ignored) { /* No build for this processor. */ }\n" +
+      '            result.put("softwareAudio", softwareAudio);\n' +
+      '            result.put("videos", videoCache)',
   ],
 ]);
 // Theme music (fork/playback/theme.js) plays through Android's own MediaPlayer: the web view's
@@ -361,6 +411,12 @@ if (process.argv.includes("--package")) {
     task = signed ? "assembleRelease" : "assembleDebug",
     gradlew = path.join(project, process.platform === "win32" ? "gradlew.bat" : "gradlew");
   if (process.platform !== "win32") await fs.chmod(gradlew, 0o755);
+  if (!process.env.WHOLPHIN_FFMPEG_AAR)
+    throw new Error(`WHOLPHIN_FFMPEG_AAR is missing: media3-ffmpeg-audio.aar of the release media3-ffmpeg-${FFMPEG_MEDIA3}`);
+  const decoder = await fs.readFile(process.env.WHOLPHIN_FFMPEG_AAR);
+  if (createHash("sha256").update(decoder).digest("hex") !== FFMPEG_SHA256) throw new Error("Unexpected SHA-256 of media3-ffmpeg-audio.aar");
+  await fs.mkdir(path.join(project, "app/libs"), { recursive: true });
+  await fs.writeFile(path.join(project, "app/libs/media3-ffmpeg-audio.aar"), decoder);
   const r = spawnSync(process.env.GRADLE || gradlew, ["-p", project, task, "--no-daemon"], {
     cwd: root,
     stdio: "inherit",
