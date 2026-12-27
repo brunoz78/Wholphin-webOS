@@ -1,0 +1,54 @@
+# Baut den Audio-Decoder für DTS und TrueHD (Media3-Erweiterung "decoder_ffmpeg" mit FFmpeg).
+# Google veröffentlicht sie nur als Quelltext. Das Ergebnis liegt als Baustein in einem eigenen
+# Pre-Release; fork/firetv.mjs prüft die SHA-256-Prüfsumme. Nur von Hand starten, wenn sich die
+# Media3-Version in platforms/firetv/app/build.gradle ändert.
+# Lizenzen: Media3 Apache-2.0, FFmpeg LGPL-2.1+ (ohne GPL-Teile gebaut).
+name: Audio decoder (DTS, TrueHD)
+on:
+  workflow_dispatch:
+    inputs:
+      media3:
+        description: Media3 version
+        default: "1.11.1"
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MEDIA3: ${{ inputs.media3 }}
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Sources
+        run: |
+          [[ "$MEDIA3" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          git clone -q --depth 1 --branch "$MEDIA3" https://github.com/androidx/media.git media
+          git clone -q --depth 1 --branch release/6.0 https://github.com/FFmpeg/FFmpeg.git media/libraries/decoder_ffmpeg/src/main/jni/ffmpeg
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;26.1.10909125" "cmake;3.22.1" > /dev/null
+      - name: FFmpeg
+        run: |
+          M="$PWD/media/libraries/decoder_ffmpeg/src/main"
+          cd "$M/jni"
+          ./build_ffmpeg.sh "$M" "$ANDROID_HOME/ndk/26.1.10909125" linux-x86_64 23 dca truehd mlp > ffmpeg.log 2>&1 || { tail -60 ffmpeg.log; exit 1; }
+          grep -m1 "^License" ffmpeg.log
+      - name: AAR
+        run: |
+          cd media
+          # The same NDK as for FFmpeg.
+          printf '\nandroid.ndkVersion = "26.1.10909125"\n' >> libraries/decoder_ffmpeg/build.gradle.kts
+          ./gradlew -q :lib-decoder-ffmpeg:assembleRelease
+          cp "$(find libraries/decoder_ffmpeg -name '*release*.aar' | head -1)" ../media3-ffmpeg-audio.aar
+          cd .. && unzip -l media3-ffmpeg-audio.aar && sha256sum media3-ffmpeg-audio.aar
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHA=$(sha256sum media3-ffmpeg-audio.aar | cut -d' ' -f1)
+          FF=$(git -C media/libraries/decoder_ffmpeg/src/main/jni/ffmpeg rev-parse HEAD)
+          TAG="media3-ffmpeg-$MEDIA3"
+          printf 'Baustein für den Android-Build, kein App-Release: Audio-Decoder für DTS und TrueHD.\n\nMedia3 %s (Apache-2.0) mit FFmpeg [%s](https://github.com/FFmpeg/FFmpeg/tree/%s) (LGPL-2.1+), gebaut mit `.github/workflows/ffmpeg-decoder.yml`.\n\nSHA-256: `%s`\n' "$MEDIA3" "${FF:0:10}" "$FF" "$SHA" > notes.md
+          gh release create "$TAG" media3-ffmpeg-audio.aar --repo "$GITHUB_REPOSITORY" --prerelease --latest=false --title "Audio-Decoder DTS/TrueHD (Media3 $MEDIA3, Baustein)" --notes-file notes.md
