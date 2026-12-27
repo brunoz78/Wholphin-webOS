@@ -1,7 +1,8 @@
 /* Fork addition: "More" for shortened descriptions, as in Plex. Detail pages (movies, series,
    the season view with its episodes, collections, people) cut the description after a few
    lines. When it is cut, a "More" button joins the page's button row (or a row of its own)
-   and shows the whole text; "Less" shortens it again.
+   and shows the whole text; "Less" shortens it again. On a person page the button stands
+   in the text itself.
    Written for Chromium 79 (webOS 6). */
 (function () {
   "use strict";
@@ -15,6 +16,56 @@
   function overview() {
     return main.classList.contains("detail-page") ? main.querySelector(".overview") : null;
   }
+  /* The biography of a person: up to six lines, "More" directly behind the "…" in the last one
+     (no row of its own). The text is shortened word by word until the button fits as well. */
+  var LINES = 6;
+  function biography(text) {
+    var bio = text.forkBio;
+    if (!bio) {
+      bio = text.forkBio = { full: text.textContent.trim(), brief: text.textContent.trim().replace(/\s*\n\s*/g, "\n"), node: document.createTextNode(""), width: 0, open: false };
+      bio.more = document.createElement("button");
+      bio.more.id = "fork-more";
+      bio.more.className = "fork-bio-more";
+      bio.more.setAttribute("data-no-i18n", "");
+      bio.more.onclick = function () {
+        bio.open = !bio.open;
+        bio.width = 0;
+        biography(text);
+        if (!bio.open) main.scrollTop = 0;
+      };
+      text.textContent = "";
+      text.appendChild(bio.node);
+      text.classList.add("fork-bio");
+    }
+    if (bio.width === text.clientWidth) return;
+    bio.width = text.clientWidth;
+    var limit = parseFloat(getComputedStyle(text).lineHeight) * (LINES + 0.5);
+    bio.node.nodeValue = bio.brief; // without the blank lines between paragraphs
+    if (!bio.more.parentNode) {
+      if (text.clientHeight <= limit) return; // short enough, no button
+      text.appendChild(bio.more);
+      var active = document.activeElement;
+      // The page starts on "More" instead of the first movie below it.
+      if (active && active.closest(".season-grid") && active === active.parentNode.firstElementChild) bio.more.focus();
+    }
+    bio.more.textContent = bio.open ? t("Less", "Weniger") : t("More", "Mehr");
+    if (bio.open) {
+      bio.node.nodeValue = bio.full + " ";
+      return;
+    }
+    var low = 0,
+      high = bio.brief.length;
+    while (low < high) {
+      var middle = Math.ceil((low + high) / 2);
+      bio.node.nodeValue = shortened(bio.brief, middle);
+      if (text.clientHeight <= limit) low = middle;
+      else high = middle - 1;
+    }
+    bio.node.nodeValue = shortened(bio.brief, low);
+  }
+  function shortened(full, length) {
+    return full.slice(0, length).replace(/\s+\S*$/, "").replace(/[\s.,;:–-]+$/, "") + " … ";
+  }
   function update() {
     var text = overview(),
       more = document.getElementById("fork-more");
@@ -22,6 +73,7 @@
       if (more) more.remove();
       return;
     }
+    if (main.classList.contains("fork-person-page")) return biography(text);
     var open = text.classList.contains("fork-overview-open"),
       cut = open || text.scrollHeight > text.clientHeight + 2;
     if (!cut) {
@@ -50,13 +102,31 @@
         text.parentNode.insertBefore(actions, text.nextSibling);
       }
       actions.insertBefore(more, actions.querySelector(".fork-subtitle-action")); // subtitles stay last
-      // A person page starts on "More" (the biography) instead of the first movie below it.
-      var active = document.activeElement;
-      if (main.classList.contains("fork-person-page") && active && active.closest(".season-grid") && active === active.parentNode.firstElementChild)
-        more.focus();
     }
     more.textContent = open ? t("Less", "Weniger") : t("More", "Mehr");
   }
+  // Person page: down from "More" goes to the first title, up from the titles back to "More"
+  // (the app's own search by position misses the small button inside the text).
+  window.addEventListener(
+    "keydown",
+    function (event) {
+      if ((event.keyCode !== 38 && event.keyCode !== 40) || !main.classList.contains("fork-person-page")) return;
+      var active = document.activeElement,
+        more = document.getElementById("fork-more"),
+        grid = main.querySelector(".fork-collection-movies .season-grid"),
+        target = null;
+      if (!more || !grid || !active) return;
+      if (event.keyCode === 40 && active === more) target = grid.firstElementChild;
+      if (event.keyCode === 38 && active.parentNode === grid) target = more;
+      if (!target) return;
+      event.preventDefault();
+      event.stopPropagation();
+      target.focus({ preventScroll: true });
+      if (target === more && !more.closest(".fork-bio").forkBio.open) main.scrollTop = 0;
+      else target.scrollIntoView({ block: "nearest" });
+    },
+    true,
+  );
   // Pages and the episode shown in the season view change the text: check again shortly after.
   var timer = null;
   function later() {

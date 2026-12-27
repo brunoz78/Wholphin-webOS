@@ -223,6 +223,34 @@
   -webkit-line-clamp: unset;
   overflow: visible;
 }
+/* Biography of a person: six lines, wider, "More" behind the "…" of the last line. */
+.fork-person-page .overview {
+  max-width: 1360px;
+  -webkit-line-clamp: 6;
+}
+.fork-person-page .overview.fork-bio {
+  display: flow-root;
+  overflow: visible;
+}
+.fork-bio .fork-bio-more {
+  display: inline-block;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  margin: -4px 0 -4px 10px;
+  padding: 0 14px;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 30px;
+}
+.fork-bio .fork-bio-more:focus {
+  background: #e9ddff;
+  color: #201a2a;
+}
 .fork-more-actions {
   margin: 8px 0 24px;
 }

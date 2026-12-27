@@ -162,7 +162,7 @@
           var page = section.parentNode;
           page.addEventListener("keydown", function fromMore(event) {
             if (!ctx.valid()) return page.removeEventListener("keydown", fromMore);
-            if (event.keyCode !== 40 || !rows.firstElementChild || !document.activeElement.closest(".fork-more-actions")) return;
+            if (event.keyCode !== 40 || !rows.firstElementChild || document.activeElement.id !== "fork-more") return;
             event.preventDefault();
             event.stopPropagation();
             rows.firstElementChild.focus();
