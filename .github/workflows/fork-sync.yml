@@ -187,11 +187,11 @@ jobs:
           fi
           FORK=$(git log --no-merges --format='- %s' HEAD $SINCE ^upstream/main -- fork .github README.md | head -40)
           {
-            echo "Wholphin für LG webOS und Fire TV mit deutscher Oberfläche, Version $VERSION (Grundlage JoeKer1/Wholphin-webOS)."
+            echo "Wholphin für LG webOS, Fire TV und Google TV mit deutscher Oberfläche, Version $VERSION (Grundlage JoeKer1/Wholphin-webOS)."
             echo
-            echo "**Installieren/aktualisieren:** \`.ipk\` herunterladen und mit dem webOS Dev Manager oder \`ares-install --device <tv> $(basename "$IPK")\` auf den Fernseher laden. Anmeldung und Einstellungen bleiben erhalten."
+            echo "**LG webOS:** \`.ipk\` herunterladen und mit dem webOS Dev Manager oder \`ares-install --device <tv> $(basename "$IPK")\` auf den Fernseher laden. Anmeldung und Einstellungen bleiben erhalten."
             echo
-            echo "**Fire TV (Fire OS 6 und neuer):** \`$(basename "$APK")\` mit \`adb install -r\` oder der Downloader-App installieren. Spätere Versionen findet die App selbst unter Einstellungen → Updates."
+            echo "**Fire TV (ab Fire OS 6) und Google TV/Android TV (ab Android 7.1):** \`$(basename "$APK")\` mit \`adb install -r\` oder der Downloader-App installieren. Spätere Versionen findet die App selbst unter Einstellungen → Updates."
             if [ -n "$ORIGINAL" ]; then
               echo
               echo "### Neu im Original"

@@ -1,12 +1,19 @@
-# Wholphin für LG webOS
+# Wholphin für LG webOS, Fire TV und Google TV
 
 <img src="../fork/assets/wholphin-large-icon.png" alt="Wholphin" width="96" align="right" />
 
 **Deutsch** · [English](README.en.md)
 
-Inoffizieller Jellyfin-Client für LG-Fernseher mit webOS, im Stil von
+Inoffizieller Jellyfin-Client für Fernseher, im Stil von
 [Wholphin für Android TV](https://github.com/damontecres/Wholphin).
-Grundlage ist der webOS-Nachbau [JoeKer1/Wholphin-webOS](https://github.com/JoeKer1/Wholphin-webOS).
+Grundlage ist der Nachbau «Ember» [JoeKer1/Wholphin-webOS](https://github.com/JoeKer1/Wholphin-webOS).
+Angefangen hat dieser Fork auf dem LG, heute läuft dieselbe Oberfläche auf drei Systemen:
+
+| System | Paket | Voraussetzung | Getestet auf |
+|---|---|---|---|
+| **LG webOS** | `.ipk` | Developer Mode | LG OLED B1 (webOS 6) |
+| **Fire TV** | `.apk` | Fire OS 6 oder neuer | Fire TV Stick 4K und 4K Max |
+| **Google TV / Android TV** | dasselbe `.apk` | Android 7.1 oder neuer | Sharp 4K (Android 14), kurz getestet |
 
 Dieser Fork bietet:
 
@@ -14,14 +21,15 @@ Dieser Fork bietet:
 - **Name und Symbol Wholphin**, eigene App-ID `ch.brunoz78.wholphin`; die genaue Version steht unter
   *Einstellungen → Über*.
 - **Wöchentliche Aktualisierung:** Neuerungen der Grundlage werden übernommen, neue Texte übersetzt
-  und als [Release](https://github.com/brunoz78/Wholphin-webOS/releases) mit fertigem `.ipk` veröffentlicht.
+  und als [Release](https://github.com/brunoz78/Wholphin-webOS/releases) mit fertigem `.ipk` und `.apk` veröffentlicht.
 
 ### Wiedergabe
 
 - **Nativer Modus als Standard:** H.264, HEVC und AV1 bis 4K/HDR laufen direkt, MKV ohne Umpacken,
-  bis 120 Mbit/s. AV1 nutzt die Hardware des Fernsehers (LG ab 2021, z. B. B1/C1).
-  Dolby Vision mit HDR10-Basis läuft über die HDR10-Schicht. Nur TrueHD-Ton wandelt der Server in E-AC-3.
-- **Untertitel ohne Einbrennen:** PGS (Blu-ray) zeichnet der Fernseher selbst, ASS/SSA und `mov_text`
+  bis 120 Mbit/s. AV1 braucht passende Hardware (LG ab 2021, z. B. B1/C1; Fire TV Stick 4K Max).
+  Dolby Vision mit HDR10-Basis läuft auf dem LG über die HDR10-Schicht. Ton, den das Gerät nicht abspielen
+  kann (LG: TrueHD, Fire TV und Google TV: auch DTS), wandelt der Server um; das Bild bleibt unverändert.
+- **Untertitel ohne Einbrennen:** PGS (Blu-ray) zeichnet das Gerät selbst, ASS/SSA und `mov_text`
   erscheinen als Text. Untertitel sind standardmässig aus.
 - **Intro, Rückblick, Abspann und Vorschau überspringen** mit den Abschnitten des Servers
   (z. B. vom Intro-Skipper-Plugin), je Abschnitt: Knopf zeigen, automatisch oder aus.
@@ -46,10 +54,10 @@ Dieser Fork bietet:
   alle Rollen mit Jahr, vorhandene Titel markiert, fehlende mit Infoseite.
 - **Plex-Konto** (Anmeldung per Code auf plex.tv/link): fehlende Titel auf die Plex-Merkliste setzen
   oder als gesehen markieren; die Merkliste zeigt auch Plex-Titel, die noch nicht in der Mediathek sind.
-- Schlüssel und Anmeldung bleiben nur auf dem Fernseher gespeichert.
+- Schlüssel und Anmeldung bleiben nur auf dem Gerät gespeichert.
 
-Ausgerichtet auf LG webOS; getestet wird auf einem LG OLED B1 (webOS 6).
-Für Android TV und Fire TV gibt es das [originale Wholphin](https://github.com/damontecres/Wholphin).
+Für Android TV und Fire TV gibt es auch das [originale Wholphin](https://github.com/damontecres/Wholphin);
+beide Apps lassen sich nebeneinander installieren.
 
 ## Funktionen
 
@@ -63,6 +71,8 @@ Für Android TV und Fire TV gibt es das [originale Wholphin](https://github.com/
 - Bedienung mit Fernbedienung und Magic Remote, Bildschirmschoner
 
 ## Installieren
+
+### LG webOS
 
 1. Auf dem Fernseher die App **Developer Mode** aus dem LG Content Store installieren,
    mit einem LG-Developer-Konto anmelden, *Dev Mode Status* und *Key Server* einschalten.
@@ -78,6 +88,24 @@ Für Android TV und Fire TV gibt es das [originale Wholphin](https://github.com/
 
 Updates werden gleich installiert; Anmeldung und Einstellungen bleiben erhalten.
 Der Developer Mode läuft nach 1000 Stunden ab und muss vorher verlängert werden.
+
+### Fire TV und Google TV
+
+1. Entwickleroptionen freischalten: in den Geräteinformationen siebenmal auf den Gerätenamen (Fire TV)
+   oder den *Android TV OS-Build* (Google TV) drücken.
+2. In den Entwickleroptionen *ADB-Debugging* bzw. *USB-Debugging* einschalten.
+3. Das neueste `.apk` aus den [Releases](https://github.com/brunoz78/Wholphin-webOS/releases) laden und vom Computer aus installieren.
+   Die Rückfrage am Fernseher beim ersten Verbinden zulassen:
+
+   ```sh
+   adb connect <IP des TV>:5555
+   adb install -r wholphin-firetv-<version>.apk
+   ```
+
+   Ohne Computer geht es mit einer App wie *Downloader*, die das `.apk` direkt lädt.
+
+Das Paket heisst `wholphin-firetv`, ist aber für Google TV und Android TV dasselbe. Spätere Versionen findet
+die App selbst unter *Einstellungen → Updates*.
 
 ## Selbst bauen
 
