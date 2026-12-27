@@ -51,6 +51,7 @@ await fs.copyFile(path.join(fork, "dialog.js"), path.join(out, "dialog.js"));
 await fs.copyFile(path.join(fork, "exit.js"), path.join(out, "exit.js"));
 await fs.copyFile(path.join(fork, "overview.js"), path.join(out, "overview.js"));
 await fs.copyFile(path.join(fork, "filmography.js"), path.join(out, "filmography.js"));
+await fs.copyFile(path.join(fork, "biography.js"), path.join(out, "biography.js"));
 await fs.copyFile(path.join(fork, "plex.js"), path.join(out, "plex.js"));
 await fs.copyFile(path.join(fork, "continue.js"), path.join(out, "continue.js"));
 await fs.copyFile(path.join(fork, "scroll.js"), path.join(out, "scroll.js"));
@@ -71,7 +72,7 @@ html = html
   .replace(
     appHook,
     '<script src="pgs.js"></script>\n    <script src="codecs.js"></script>\n    <script src="login.js"></script>\n    <script src="navicons.js"></script>\n    <script src="continue.js"></script>\n    ' + appHook +
-      '\n    <script src="stats.js"></script>\n    <script src="startinfo.js"></script>\n    <script src="dialog.js"></script>\n    <script src="nav.js"></script>\n    <script src="extras.js"></script>\n    <script src="exit.js"></script>\n    <script src="overview.js"></script>\n    <script src="filmography.js"></script>\n    <script src="plex.js"></script>\n    <script src="scroll.js"></script>\n    <script src="trailer.js"></script>\n    <script src="upcoming.js"></script>',
+      '\n    <script src="stats.js"></script>\n    <script src="startinfo.js"></script>\n    <script src="dialog.js"></script>\n    <script src="nav.js"></script>\n    <script src="extras.js"></script>\n    <script src="exit.js"></script>\n    <script src="overview.js"></script>\n    <script src="biography.js"></script>\n    <script src="filmography.js"></script>\n    <script src="plex.js"></script>\n    <script src="scroll.js"></script>\n    <script src="trailer.js"></script>\n    <script src="upcoming.js"></script>',
   )
   // Theme music must exist before the app opens its first page.
   .replace(
@@ -748,6 +749,15 @@ await patch(
     "    if (full.Overview) el(\"p\", full.Overview, main).className = \"overview\";\n" +
     "    var section = el(\"section\", null, main);\n" +
     "    section.className = \"fork-collection-movies\";\n" +
+    // No biography in Jellyfin: German Wikipedia or the English text (fork/biography.js).
+    "    if (!full.Overview && full.Id && window.WholphinBiography) window.WholphinBiography(full).then(function (text) {\n" +
+    "      if (!text || r !== revision) return;\n" +
+    "      var late = document.createElement(\"p\");\n" +
+    "      late.className = \"overview fork-bio-late\";\n" +
+    "      late.setAttribute(\"data-no-i18n\", \"\");\n" +
+    "      late.textContent = text;\n" +
+    "      main.insertBefore(late, section);\n" +
+    "    });\n" +
     "    el(\"h2\", \"In your library (\" + titles.length + \")\", section);\n" +
     "    var grid = null, restoreFrame = stack[stack.length - 1], restore = null;\n" +
     "    if (!titles.length) el(\"p\", \"No items found.\", section);\n" +

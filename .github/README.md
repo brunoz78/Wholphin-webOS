@@ -34,7 +34,8 @@ Dieser Fork bietet:
   Staffelansicht führt zur Serienseite, die Untertitelwahl sitzt in der Knopfreihe.
 - **Sammlungen** mit eigener Seite: Sammlungsposter, Jahre, Beschreibung, Abspielen und die Filme.
 - **Merkliste:** Die Playlist öffnet direkt, Folgen werden zu ihrer Serie zusammengefasst.
-- **Personen:** Seite mit Bild, Geburtsdatum, Biografie und den Titeln der Mediathek.
+- **Personen:** Seite mit Bild, Geburts- und Todesdatum mit Alter, Biografie und den Titeln der Mediathek.
+  Fehlt die deutsche Biografie, kommt sie von der deutschen Wikipedia, sonst auf Englisch von TMDB.
 - **«Mehr»** bei gekürzten Beschreibungen, **Titelmusik** auf Film- und Serienseiten,
   **Listenansicht** für Mediatheken, **Seitenleiste** anpassbar, letzter Server wird vorgeschlagen,
   Abfrage **«Wholphin beenden?»** auf der Startseite.

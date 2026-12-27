@@ -45,8 +45,9 @@
       if (text.clientHeight <= limit) return; // short enough, no button
       text.appendChild(bio.more);
       var active = document.activeElement;
-      // The page starts on "More" instead of the first movie below it.
-      if (active && active.closest(".season-grid") && active === active.parentNode.firstElementChild) bio.more.focus();
+      // The page starts on "More" instead of the first movie below it; not when the text came
+      // later (fork/biography.js), the focus must not jump away under the user's finger.
+      if (!text.classList.contains("fork-bio-late") && active && active.closest(".season-grid") && active === active.parentNode.firstElementChild) bio.more.focus();
     }
     bio.more.textContent = bio.open ? t("Less", "Weniger") : t("More", "Mehr");
     if (bio.open) {
