@@ -720,10 +720,30 @@ await patch(
     "      main.classList.add(\"fork-has-poster\");\n" +
     "      setImageSource(picture, session.server + \"/Items/\" + encodeURIComponent(person.Id) + \"/Images/Primary?maxWidth=450&quality=85\");\n" +
     "    }\n" +
+    // Birth and death date as in Plex: label column, date, age in brackets (today's age while
+    // alive, the age at death otherwise). Jellyfin keeps the death date in EndDate.
+    // The server stores midnight of its own time zone (17 June 23:00 UTC for 18 June), so the
+    // nearest UTC day is the right one, whatever the time zone of the TV.
+    "    var forkDay = function (value) { return new Date(new Date(value).getTime() + 43200000); };\n" +
     "    if (full.PremiereDate) {\n" +
-    "      var born = new Date(full.PremiereDate);\n" +
-    "      el(\"p\", \"Born \" + born.toLocaleDateString(window.wholphinI18n && window.wholphinI18n.lang === \"en\" ? \"en-GB\" : \"de-CH\", { day: \"numeric\", month: \"long\", year: \"numeric\" }) +\n" +
-    "        (full.ProductionLocations && full.ProductionLocations[0] ? \" · \" + full.ProductionLocations[0] : \"\"), main).className = \"metadata\";\n" +
+    "      var english = window.wholphinI18n && window.wholphinI18n.lang === \"en\",\n" +
+    "        born = forkDay(full.PremiereDate), died = full.EndDate ? forkDay(full.EndDate) : null,\n" +
+    "        now = new Date(), forkToday = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())),\n" +
+    "        dates = el(\"div\", null, main);\n" +
+    "      dates.className = \"fork-person-dates\";\n" +
+    "      var forkAge = function (until) {\n" +
+    "        var years = until.getUTCFullYear() - born.getUTCFullYear();\n" +
+    "        if (until.getUTCMonth() < born.getUTCMonth() || (until.getUTCMonth() === born.getUTCMonth() && until.getUTCDate() < born.getUTCDate())) years--;\n" +
+    "        return years >= 0 && years < 130 ? \" (\" + years + (english ? (years === 1 ? \" year\" : \" years\") : (years === 1 ? \" Jahr\" : \" Jahre\")) + \")\" : \"\";\n" +
+    "      };\n" +
+    "      var forkDateRow = function (label, date, extra) {\n" +
+    "        var row = el(\"p\", null, dates);\n" +
+    "        el(\"span\", label, row).className = \"fork-person-date-label\";\n" +
+    "        el(\"span\", date.toLocaleDateString(english ? \"en-GB\" : \"de-CH\", { day: \"numeric\", month: \"long\", year: \"numeric\", timeZone: \"UTC\" }) + extra, row).className = \"fork-person-date-value\";\n" +
+    "      };\n" +
+    "      forkDateRow(english ? \"Born\" : \"Geboren\", born, (died ? \"\" : forkAge(forkToday)) +\n" +
+    "        (full.ProductionLocations && full.ProductionLocations[0] ? \" · \" + full.ProductionLocations[0] : \"\"));\n" +
+    "      if (died) forkDateRow(english ? \"Died\" : \"Gestorben\", died, forkAge(died));\n" +
     "    }\n" +
     "    if (full.Overview) el(\"p\", full.Overview, main).className = \"overview\";\n" +
     "    var section = el(\"section\", null, main);\n" +

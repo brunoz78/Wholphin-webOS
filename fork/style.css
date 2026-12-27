@@ -134,6 +134,23 @@
   object-fit: cover;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
+/* Birth and death date on the person page, as in Plex: grey label, bold date. */
+.fork-person-dates {
+  margin: 10px 0 18px;
+}
+.fork-person-dates p {
+  margin: 6px 0;
+  font-size: 26px;
+  line-height: 1.35;
+}
+.fork-person-date-label {
+  display: inline-block;
+  min-width: 150px;
+  color: rgba(255, 255, 255, 0.7);
+}
+.fork-person-date-value {
+  font-weight: 700;
+}
 .fork-has-poster > section {
   clear: both;
 }
