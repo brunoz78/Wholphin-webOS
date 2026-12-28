@@ -1,6 +1,9 @@
 {
  "lang": "de",
  "rules": [
+  ["(\\d+) collections", "$1 Sammlungen"],
+  ["(\\d+) genres", "$1 Genres"],
+  ["(\\d+) studios", "$1 Studios"],
   [
    "Ember for Jellyfin · v([\\d.]+)",
    "Wholphin für Jellyfin · v$1"

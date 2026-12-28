@@ -1014,6 +1014,137 @@ await patch(
   "Season view: buttons down to the cast",
 );
 
+// Categories of a library (collections, genres, studios): scrolling waited at the end of every 24
+// entries, and the collections tab then asked the server about each one ("Checking collections…").
+// Now the next rows load well ahead, all collections are checked in the background right away, and
+// those with matching titles are remembered (the others are asked again every time).
+await patch(
+  "app.js",
+  `      status.textContent =
+        tab === "collections"
+          ? "Checking collections for " + contentName + "…"
+          : "Loading…";`,
+  `      status.textContent = grid.children.length
+        ? ""
+        : tab === "collections"
+          ? "Checking collections for " + contentName + "…"
+          : "Loading…";`,
+  "Categories: loading text only while nothing is shown",
+);
+await patch(
+  "app.js",
+  `              if (!checked.has(entry.Id)) {
+                var contents = await request(
+                  "/Users/" + session.user + "/Items",
+                  {
+                    ParentId: entry.Id,
+                    Recursive: true,
+                    IncludeItemTypes: contentType,
+                    Limit: 1,
+                    EnableTotalRecordCount: false,
+                  },
+                );
+                if (!valid()) return;
+                checked.set(
+                  entry.Id,
+                  (contents.Items || []).some(function (item) {
+                    return item.Type === contentType;
+                  }),
+                );
+              }`,
+  `              if (!checked.has(entry.Id)) {
+                var matches = await forkCheck(entry.Id);
+                if (!valid()) return;
+                checked.set(entry.Id, matches);
+              }`,
+  "Collections tab: shared check",
+);
+await patch("app.js", "Promise.allSettled([worker(), worker()]);", "Promise.allSettled([worker(), worker(), worker(), worker()]);", "Collections tab: four checks at a time");
+await patch(
+  "app.js",
+  `      ids = new Set(),
+      checked = new Map();
+`,
+  `      ids = new Set(),
+      checked = new Map(),
+      forkChecks = {},
+      forkKnown = {},
+      forkKey = accountKey("fork-collections-" + contentType),
+      forkAhead = false;
+    if (tab === "collections")
+      try {
+        (JSON.parse(localStorage.getItem(forkKey)) || []).forEach(function (id) { forkKnown[id] = true; });
+      } catch (_) {}
+    function forkCheck(id) {
+      return forkKnown[id] ? Promise.resolve(true) : forkAsk(id);
+    }
+    function forkAsk(id) {
+      if (!forkChecks[id]) {
+        forkChecks[id] = request("/Users/" + session.user + "/Items", {
+          ParentId: id,
+          Recursive: true,
+          IncludeItemTypes: contentType,
+          Limit: 1,
+          EnableTotalRecordCount: false,
+        }).then(function (contents) {
+          return (contents.Items || []).some(function (item) { return item.Type === contentType; });
+        });
+        forkChecks[id].catch(function () { delete forkChecks[id]; });
+      }
+      return forkChecks[id];
+    }
+    // All collections in the background, three at a time; the visible ones are asked by load().
+    async function forkPrefetch() {
+      if (forkAhead || tab !== "collections" || tvCategories.forkFresh === forkKey) return; // once per start
+      forkAhead = true;
+      try {
+        var all = (await request("/Users/" + session.user + "/Items", { IncludeItemTypes: "BoxSet", Recursive: true, SortBy: "SortName", SortOrder: "Ascending", EnableImages: false, EnableUserData: false })).Items || [],
+          next = 0,
+          found = [];
+        async function ask() {
+          while (next < all.length && valid()) {
+            var id = all[next++].Id;
+            if (await forkAsk(id)) found.push(id); // asked again, so that changes on the server show up next time
+          }
+        }
+        await Promise.all([ask(), ask(), ask()]);
+        if (!valid()) return;
+        localStorage.setItem(forkKey, JSON.stringify(found));
+        tvCategories.forkFresh = forkKey;
+      } catch (_) {}
+    }
+`,
+  "Collections tab: check everything in the background",
+);
+await patch(
+  "app.js",
+  `          !failed &&
+          status.getBoundingClientRect().top <
+            main.getBoundingClientRect().bottom + 300
+        )
+          load();`,
+  `          !failed &&
+          status.getBoundingClientRect().top <
+            main.getBoundingClientRect().bottom + 1600
+        )
+          load();
+        else if (valid() && !failed) forkPrefetch();`,
+  "Categories: load further ahead",
+);
+await patch(
+  "app.js",
+  `        !failed &&
+        status.getBoundingClientRect().top <
+          main.getBoundingClientRect().bottom + 300
+      )
+        load();`,
+  `        !failed &&
+        status.getBoundingClientRect().top <
+          main.getBoundingClientRect().bottom + 1600
+      )
+        load();`,
+  "Categories: load further ahead while scrolling",
+);
 // Collections tab of a library: a collection opens its own page, not a filtered listing.
 await patch(
   "app.js",
