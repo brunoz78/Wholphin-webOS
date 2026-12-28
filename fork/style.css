@@ -251,6 +251,17 @@
   background: #e9ddff;
   color: #201a2a;
 }
+/* Opened: "Less" beside the text (below the photo, without one to the right), always in view
+   while the text is paged through. */
+.fork-bio.fork-bio-open .fork-bio-more {
+  display: block;
+  position: sticky;
+  bottom: 0;
+  margin: -34px 0 0 calc(100% + 24px);
+}
+.fork-has-poster .fork-bio.fork-bio-open .fork-bio-more {
+  margin-left: -280px;
+}
 .fork-more-actions {
   margin: 8px 0 24px;
 }

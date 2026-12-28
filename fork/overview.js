@@ -50,6 +50,7 @@
       if (!text.classList.contains("fork-bio-late") && active && active.closest(".season-grid") && active === active.parentNode.firstElementChild) bio.more.focus();
     }
     bio.more.textContent = bio.open ? t("Less", "Weniger") : t("More", "Mehr");
+    text.classList.toggle("fork-bio-open", bio.open);
     if (bio.open) {
       bio.node.nodeValue = bio.full + " ";
       return;
@@ -106,24 +107,45 @@
     }
     more.textContent = open ? t("Less", "Weniger") : t("More", "Mehr");
   }
+  // An opened text can be longer than the screen: up and down on "Less" page through it first
+  // (on a person page the button stays in view meanwhile, style.css).
   // Person page: down from "More" goes to the first title, up from the titles back to "More"
   // (the app's own search by position misses the small button inside the text).
+  var ROOM = 32;
   window.addEventListener(
     "keydown",
     function (event) {
-      if ((event.keyCode !== 38 && event.keyCode !== 40) || !main.classList.contains("fork-person-page")) return;
+      var down = event.keyCode === 40;
+      if ((!down && event.keyCode !== 38) || !main.classList.contains("detail-page")) return;
       var active = document.activeElement,
         more = document.getElementById("fork-more"),
-        grid = main.querySelector(".fork-collection-movies .season-grid"),
+        person = main.classList.contains("fork-person-page"),
+        text = overview();
+      if (!more || !text || !active || (person && !text.forkBio)) return;
+      var open = person ? text.forkBio.open : text.classList.contains("fork-overview-open"),
+        // How far the end lies below the screen's edge (negative: above it).
+        hidden = (person ? text : more).getBoundingClientRect().bottom - main.getBoundingClientRect().bottom + ROOM,
         target = null;
-      if (!more || !grid || !active) return;
-      if (event.keyCode === 40 && active === more) target = grid.firstElementChild;
-      if (event.keyCode === 38 && active.parentNode === grid) target = more;
+      if (open && active === more) {
+        var step = Math.round(main.clientHeight * 0.5),
+          by = down ? Math.min(step, hidden) : -Math.min(step, main.scrollTop);
+        if (down ? by > 1 : by < 0) {
+          event.preventDefault();
+          event.stopPropagation();
+          window.WholphinScroll.glide(main, "scrollTop", main.scrollTop + by);
+          return;
+        }
+      }
+      if (!person) return;
+      var grid = main.querySelector(".fork-collection-movies .season-grid");
+      if (!grid) return;
+      if (down && active === more) target = grid.firstElementChild;
+      if (!down && active.parentNode === grid) target = more;
       if (!target) return;
       event.preventDefault();
       event.stopPropagation();
       target.focus({ preventScroll: true });
-      if (target === more && !more.closest(".fork-bio").forkBio.open) main.scrollTop = 0;
+      if (target === more) main.scrollTop = open ? main.scrollTop + hidden : 0; // back at the end of the text
       else target.scrollIntoView({ block: "nearest" });
     },
     true,

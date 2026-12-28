@@ -134,7 +134,7 @@
     glide(main, "scrollTop", top - start);
     return true;
   }
-  window.WholphinScroll = { handles: handles, run: run };
+  window.WholphinScroll = { handles: handles, run: run, glide: glide };
 
   // Libraries and collections show the background picture of the chosen title, as Home does.
   document.addEventListener("focusin", function (e) {
