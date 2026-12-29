@@ -121,76 +121,25 @@
           if (!da || !db) return da ? 1 : db ? -1 : 0; // announced titles without date first
           return da < db ? 1 : da > db ? -1 : 0;
         });
-        heading.textContent = t("Filmography", "Filmografie") + " (" + list.length + ")";
-        status.remove();
-        var rows = el("div", "fork-credits", null, section),
-          restored = null;
-        list.forEach(function (credit) {
-          var owned = index[credit.media_type + ":" + credit.id],
-            row = el("button", "fork-credit" + (owned ? " is-owned" : ""), null, rows);
-          row.dataset.item = "tmdb:" + credit.media_type + ":" + credit.id;
-          el("span", "fork-credit-year", creditDate(credit).slice(0, 4) || "", row);
-          var main = el("span", "fork-credit-title", null, row);
-          el("span", null, credit.title || credit.name || "", main);
-          var role = credit.character || credit.job;
-          if (role) el("span", "fork-credit-role", " · " + t("as ", "als ") + role, main);
-          if (owned)
-            el("span", "fork-credit-owned", t("In your library", "In deiner Mediathek") + (owned.length > 1 ? " +" + (owned.length - 1) : ""), row);
-          row.onclick = function () {
-            if (owned) ctx.open(owned[0]);
-            else ctx.page(credit.title || credit.name || "", function (page, valid) {
-              return infoPage(page, valid, credit);
-            });
-          };
-          if (ctx.restore && ctx.restore === row.dataset.item) restored = row;
-        });
-        if (restored) {
-          restored.focus();
-          restored.scrollIntoView({ block: "center" });
-        }
-        // Remote: down from the library titles to the list, up and down within it.
+        // Titles of the library the server does not link with this person join the row above
+        // (one card each, also with several versions).
+        var shown = {}, missing = [];
         if (ctx.grid)
-          ctx.grid.addEventListener("keydown", function (event) {
-            if (event.keyCode !== 40 || !rows.firstElementChild) return;
-            event.preventDefault();
-            event.stopPropagation();
-            rows.firstElementChild.focus();
-            rows.firstElementChild.scrollIntoView({ block: "nearest" });
+          Array.prototype.forEach.call(ctx.grid.children, function (card) {
+            shown[card.dataset.item] = true;
           });
-        // Without library titles, down from "More" (the biography) leads to the list.
-        if (!ctx.grid) {
-          var page = section.parentNode;
-          page.addEventListener("keydown", function fromMore(event) {
-            if (!ctx.valid()) return page.removeEventListener("keydown", fromMore);
-            if (event.keyCode !== 40 || !rows.firstElementChild || document.activeElement.id !== "fork-more") return;
-            event.preventDefault();
-            event.stopPropagation();
-            rows.firstElementChild.focus();
-            rows.firstElementChild.scrollIntoView({ block: "nearest" });
-          });
-        }
-        rows.addEventListener("keydown", function (event) {
-          var key = event.keyCode, row = document.activeElement;
-          if (key !== 38 && key !== 40) return;
-          event.preventDefault();
-          event.stopPropagation();
-          var next = key === 40 ? row.nextElementSibling : row.previousElementSibling;
-          if (!next && key === 38) {
-            var card = (ctx.grid && ctx.grid.querySelector(".card")) || document.getElementById("fork-more");
-            if (card) {
-              // Back at the top of the person page: photo and biography come into view again.
-              card.focus({ preventScroll: true });
-              var main = document.getElementById("main");
-              if (window.WholphinScroll && window.WholphinScroll.handles(card)) window.WholphinScroll.run(card);
-              else if (main) main.scrollTop = 0;
-            }
-            return;
-          }
-          if (next) {
-            next.focus();
-            next.scrollIntoView({ block: "nearest" });
-          }
+        list.forEach(function (c) {
+          var owned = index[c.media_type + ":" + c.id];
+          if (owned && !owned.some(function (id) { return shown[id]; })) missing.push(owned[0]);
         });
+        return (missing.length ? ctx.add(missing.slice(0, 200)) : Promise.resolve(ctx.grid))
+          .catch(function () {
+            return ctx.grid; // the row stays as it was
+          })
+          .then(function (grid) {
+            ctx.grid = grid;
+            if (ctx.valid()) show(list, index);
+          });
       })
       .catch(function () {
         if (!ctx.valid()) return;
@@ -199,6 +148,78 @@
           "TMDB ist nicht erreichbar. Prüfe den Schlüssel unter Einstellungen → Filmdaten.",
         );
       });
+    function show(list, index) {
+      heading.textContent = t("Filmography", "Filmografie") + " (" + list.length + ")";
+      status.remove();
+      var rows = el("div", "fork-credits", null, section),
+        restored = null;
+      list.forEach(function (credit) {
+        var owned = index[credit.media_type + ":" + credit.id],
+          row = el("button", "fork-credit" + (owned ? " is-owned" : ""), null, rows);
+        row.dataset.item = "tmdb:" + credit.media_type + ":" + credit.id;
+        el("span", "fork-credit-year", creditDate(credit).slice(0, 4) || "", row);
+        var main = el("span", "fork-credit-title", null, row);
+        el("span", null, credit.title || credit.name || "", main);
+        var role = credit.character || credit.job;
+        if (role) el("span", "fork-credit-role", " · " + t("as ", "als ") + role, main);
+        if (owned)
+          el("span", "fork-credit-owned", t("In your library", "In deiner Mediathek") + (owned.length > 1 ? " +" + (owned.length - 1) : ""), row);
+        row.onclick = function () {
+          if (owned) ctx.open(owned[0]);
+          else ctx.page(credit.title || credit.name || "", function (page, valid) {
+            return infoPage(page, valid, credit);
+          });
+        };
+        if (ctx.restore && ctx.restore === row.dataset.item) restored = row;
+      });
+      if (restored) {
+        restored.focus();
+        restored.scrollIntoView({ block: "center" });
+      }
+      // Remote: down from the library titles to the list, up and down within it.
+      if (ctx.grid)
+        ctx.grid.addEventListener("keydown", function (event) {
+          if (event.keyCode !== 40 || !rows.firstElementChild) return;
+          event.preventDefault();
+          event.stopPropagation();
+          rows.firstElementChild.focus();
+          rows.firstElementChild.scrollIntoView({ block: "nearest" });
+        });
+      // Without library titles, down from "More" (the biography) leads to the list.
+      if (!ctx.grid) {
+        var page = section.parentNode;
+        page.addEventListener("keydown", function fromMore(event) {
+          if (!ctx.valid()) return page.removeEventListener("keydown", fromMore);
+          if (event.keyCode !== 40 || !rows.firstElementChild || document.activeElement.id !== "fork-more") return;
+          event.preventDefault();
+          event.stopPropagation();
+          rows.firstElementChild.focus();
+          rows.firstElementChild.scrollIntoView({ block: "nearest" });
+        });
+      }
+      rows.addEventListener("keydown", function (event) {
+        var key = event.keyCode, row = document.activeElement;
+        if (key !== 38 && key !== 40) return;
+        event.preventDefault();
+        event.stopPropagation();
+        var next = key === 40 ? row.nextElementSibling : row.previousElementSibling;
+        if (!next && key === 38) {
+          var card = (ctx.grid && ctx.grid.querySelector(".card")) || document.getElementById("fork-more");
+          if (card) {
+            // Back at the top of the person page: photo and biography come into view again.
+            card.focus({ preventScroll: true });
+            var main = document.getElementById("main");
+            if (window.WholphinScroll && window.WholphinScroll.handles(card)) window.WholphinScroll.run(card);
+            else if (main) main.scrollTop = 0;
+          }
+          return;
+        }
+        if (next) {
+          next.focus();
+          next.scrollIntoView({ block: "nearest" });
+        }
+      });
+    }
   };
 
   // Information page of a title that is not in the library.

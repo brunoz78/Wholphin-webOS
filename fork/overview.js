@@ -44,10 +44,6 @@
     if (!bio.more.parentNode) {
       if (text.clientHeight <= limit) return; // short enough, no button
       text.appendChild(bio.more);
-      var active = document.activeElement;
-      // The page starts on "More" instead of the first movie below it; not when the text came
-      // later (fork/biography.js), the focus must not jump away under the user's finger.
-      if (!text.classList.contains("fork-bio-late") && active && active.closest(".season-grid") && active === active.parentNode.firstElementChild) bio.more.focus();
     }
     bio.more.textContent = bio.open ? t("Less", "Weniger") : t("More", "Mehr");
     text.classList.toggle("fork-bio-open", bio.open);
@@ -107,6 +103,12 @@
     }
     more.textContent = open ? t("Less", "Weniger") : t("More", "Mehr");
   }
+  // The person page calls this before it sets the focus: the text is shortened at once, and the
+  // page starts on "More" instead of the first movie below it.
+  window.WholphinOverview = function () {
+    update();
+    return document.getElementById("fork-more");
+  };
   // An opened text can be longer than the screen: up and down on "Less" page through it first
   // (on a person page the button stays in view meanwhile, style.css).
   // Person page: down from "More" goes to the first title, up from the titles back to "More"

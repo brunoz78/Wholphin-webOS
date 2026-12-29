@@ -774,17 +774,20 @@ await patch(
     "      late.textContent = text;\n" +
     "      main.insertBefore(late, section);\n" +
     "    });\n" +
-    "    el(\"h2\", \"In your library (\" + titles.length + \")\", section);\n" +
+    "    var libraryHeading = el(\"h2\", \"In your library (\" + titles.length + \")\", section);\n" +
     "    var grid = null, restoreFrame = stack[stack.length - 1], restore = null;\n" +
-    "    if (!titles.length) el(\"p\", \"No items found.\", section);\n" +
-    "    else {\n" +
+    "    var empty = titles.length ? null : el(\"p\", \"No items found.\", section);\n" +
+    "    if (titles.length) {\n" +
     "      grid = cards(titles, section);\n" +
     "      grid.classList.add(\"season-grid\", \"rail\", \"portrait\");\n" +
     "      restore = Array.prototype.find.call(grid.children, function (card) {\n" +
     "        return restoreFrame && card.dataset.item === restoreFrame.focus;\n" +
     "      });\n" +
-    "      focusContent(restore || grid.firstElementChild);\n" +
     "    }\n" +
+    // The biography is shortened before anything is focused: with the whole text on the page the
+    // first title lay far below, and the page scrolled down to it (fork/overview.js).
+    "    var more = window.WholphinOverview && window.WholphinOverview();\n" +
+    "    if (restore || more || grid) focusContent(restore || more || grid.firstElementChild);\n" +
     "    main.scrollTop = 0;\n" +
     // Full filmography from TMDB below the library titles (fork/filmography.js).
     "    if (window.WholphinFilmography) window.WholphinFilmography({\n" +
@@ -793,6 +796,31 @@ await patch(
     "      grid: grid,\n" +
     "      restore: !restore && restoreFrame && restoreFrame.focus,\n" +
     "      valid: function () { return r === revision; },\n" +
+    // The server keeps only the first 15 actors of a title; the filmography knows the others.
+    "      add: function (ids) {\n" +
+    "        return api(\"/Users/\" + session.user + \"/Items\", {\n" +
+    "          Ids: ids.join(\",\"),\n" +
+    "          Fields: \"PrimaryImageAspectRatio,ProductionYear,PremiereDate,SortName,UserData\",\n" +
+    "        }).then(function (found) {\n" +
+    "          var extra = found.Items || [];\n" +
+    "          if (r !== revision || !extra.length) return grid;\n" +
+    "          if (empty) empty.remove();\n" +
+    "          var known = grid ? grid.children.length : 0;\n" +
+    "          grid = cards(extra, section, null, grid);\n" +
+    "          grid.classList.add(\"season-grid\", \"rail\", \"portrait\");\n" +
+    "          Array.prototype.slice.call(grid.children, known).forEach(function (card) {\n" +
+    "            var year = card.item.ProductionYear || 0;\n" +
+    "            var before = Array.prototype.find.call(grid.children, function (other) {\n" +
+    "              return other !== card && (other.item.ProductionYear || 0) < year;\n" +
+    "            });\n" +
+    "            if (before) grid.insertBefore(card, before);\n" +
+    "            if (!restore && restoreFrame && card.dataset.item === restoreFrame.focus) restore = card;\n" +
+    "          });\n" +
+    "          libraryHeading.textContent = \"In your library (\" + grid.children.length + \")\";\n" +
+    "          if (restore && extra.indexOf(restore.item) >= 0) focusContent(restore);\n" +
+    "          return grid;\n" +
+    "        });\n" +
+    "      },\n" +
     "      open: function (id) {\n" +
     "        run(function () { return go(function () { return detail(id); }); });\n" +
     "      },\n" +
